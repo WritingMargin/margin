@@ -22,6 +22,8 @@ var publicTemplate = template.Must(template.New("public").Funcs(template.FuncMap
 }).Parse(publicTemplateSource + postBylineTemplate))
 
 type publicPage struct {
+	Studio                                               studioPage
+	CustomSlug                                           string
 	Preview                                              bool
 	PWA                                                  Row
 	Theme                                                Row
@@ -42,8 +44,10 @@ type publicPage struct {
 }
 
 func (a *App) publicRoutes() {
+	a.designReviewRoutes()
 	a.mux.HandleFunc("GET /api/public/homepage", a.publicHomepage)
 	a.mux.HandleFunc("GET /{$}", a.publicPageHandler(a.homeHTML))
+	a.mux.HandleFunc("GET /pages/{slug}", a.publicPageHandler(a.studioPageHTML))
 	a.mux.HandleFunc("GET /privacy", a.publicPageHandler(a.privacyHTML))
 	a.mux.HandleFunc("GET /post/{slug}", a.publicPageHandler(a.articleHTML))
 	a.mux.HandleFunc("GET /post/{slug}/simplified", a.publicPageHandler(a.simplifiedArticleHTML))
@@ -81,7 +85,10 @@ func (a *App) publicPageHandler(handler http.HandlerFunc) http.HandlerFunc {
 	}
 }
 func (a *App) publicTheme(r *http.Request) Row {
-	theme := a.settings(r.Context())
+	theme, override := r.Context().Value(reviewThemeKey{}).(Row)
+	if !override {
+		theme = a.settings(r.Context())
+	}
 	captcha := a.publicCaptcha(r.Context())
 	theme["commentPolicy"] = a.commentPolicy(r.Context())
 	theme["captchaSiteKey"] = captcha.str("siteKey")
@@ -103,9 +110,9 @@ func (a *App) publishedSitemapPosts(r *http.Request) []Row {
 }
 func (a *App) homeHTML(w http.ResponseWriter, r *http.Request) {
 	theme := a.publicTheme(r)
-	home := a.homepageData(r, theme)
-	page := publicPage{Theme: theme, Home: &home, Posts: home.Posts, Title: theme.str("name") + " — " + publicationCopy(theme).Navigation, Description: theme.str("description"), Canonical: a.publicationOrigin(r) + strings.TrimPrefix(home.URL(home.Page), BasePath()), Status: 200}
-	page.Data = publicJSON(Row{"theme": theme, "homepage": home})
+	home, bootstrap := a.studioHomepageData(r, theme)
+	page := publicPage{Theme: theme, Home: home, Posts: home.Posts, Title: theme.str("name") + " — " + publicationCopy(theme).Navigation, Description: theme.str("description"), Canonical: a.publicationOrigin(r) + strings.TrimPrefix(home.URL(home.Page), BasePath()), Status: 200}
+	page.Data = publicJSON(bootstrap)
 	a.renderPublic(w, r, page)
 }
 func (a *App) privacyHTML(w http.ResponseWriter, r *http.Request) {
@@ -193,7 +200,7 @@ func (a *App) publishedArticlePage(r *http.Request, row, version Row, content st
 	// rssMarkdown is the shared safe Go renderer: author HTML and unsafe URLs are removed.
 	if simplified {
 		page.Body = template.HTML(simplifiedMarkdown(content, page.Canonical)) // #nosec G203 -- simplifiedMarkdown disables author HTML and unsafe URLs.
-	} else {
+	} else if activeStudio(page) == "" {
 		page.Body = template.HTML(sectionedArticle(content, page.Canonical, true, item.str("tableOfContents"), contentsDesign(theme), "")) // #nosec G203 -- renderMarkdown disables author HTML and unsafe URLs; articleContents preserves that sanitized markup.
 	}
 	page.Related = a.relatedPosts(r.Context(), row.str("id"))
@@ -213,7 +220,10 @@ func (a *App) newsletterHTML(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Robots-Tag", "noindex, nofollow")
 	a.renderPublic(w, r, page)
 }
-func publicJSON(value any) template.JS {
+func publicJSON(value Row) template.JS {
+	if theme, ok := value["theme"].(Row); ok {
+		value["theme"] = readerTheme(theme)
+	}
 	// Use default HTML escaping, not encode(), so </script> cannot escape the data element.
 	data, err := json.Marshal(value)
 	must(err)
@@ -229,6 +239,7 @@ func (a *App) renderPublic(w http.ResponseWriter, r *http.Request, page publicPa
 	if page.Robots != "" {
 		w.Header().Set("X-Robots-Tag", page.Robots)
 	}
+	a.applyStudio(r, &page)
 	page.Nonce = pageNonce(w)
 	page.Script, page.Styles, page.Preloads = a.entryAssets("src/public-entry.tsx")
 	var output bytes.Buffer
@@ -295,6 +306,9 @@ func (a *App) sitemap(w http.ResponseWriter, r *http.Request) {
 	if a.seoSettings(r.Context()).yes("indexing") {
 		output.WriteString("<url><loc>" + rssXML(base) + "/</loc></url>")
 		output.WriteString("<url><loc>" + rssXML(base) + "/privacy</loc></url>")
+		for _, slug := range studioPageSlugs(a.settings(r.Context())) {
+			output.WriteString("<url><loc>" + rssXML(base+"/pages/"+slug) + "</loc></url>")
+		}
 		for _, post := range a.publishedSitemapPosts(r) {
 			output.WriteString("<url><loc>" + rssXML(base+"/post/"+url.PathEscape(post.str("slug"))) + "</loc><lastmod>" + rssXML(post.str("updated_at")) + "</lastmod></url>")
 		}

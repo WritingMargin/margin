@@ -1,7 +1,8 @@
 import { contentTypeLabel } from "../../shared/content-types";
 import { publicationCopy } from "../../shared/publication";
 import { useState } from "react";
-import { Expand,Monitor,Smartphone } from "lucide-react";
+import { Expand } from "lucide-react";
+import PreviewDevices from "../components/PreviewDevices";
 import "../blog-design.css";
 import { FullDesignPreview } from "./TemplatePreview";
 import PublicationPreview, { PreviewPostChoice } from "./PublicationPreview";
@@ -36,22 +37,7 @@ export default function DesignPreview({ state }: Props) {
         </span>
         <div>
           <button className="open-design-preview" aria-label="Open preview" title={state.config.pending ? "Apply your JSON changes before previewing" : "Preview your unsaved design"} disabled={state.config.pending} onClick={() => setExpanded(section)}><Expand size={16} /><span>Open preview</span></button>
-          <button
-            title="Desktop preview"
-            aria-pressed={device === "desktop"}
-            onClick={() => setDevice("desktop")}
-            className={device === "desktop" ? "active" : ""}
-          >
-            <Monitor size={17} />
-          </button>
-          <button
-            title="Mobile preview"
-            aria-pressed={device === "mobile"}
-            onClick={() => setDevice("mobile")}
-            className={device === "mobile" ? "active" : ""}
-          >
-            <Smartphone size={17} />
-          </button>
+          <PreviewDevices value={device} onChange={setDevice} />
         </div>
       </div>
       {section !== "homepage" && section !== "footer" && <PreviewPostChoice content={previewContent} />}

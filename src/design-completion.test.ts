@@ -31,7 +31,7 @@ function insert(marked: string, label: string) {
 }
 
 test("key suggestions follow grouped objects and omit existing siblings", () => {
-  assert.deepEqual(labels('{|}'), ["publication", "style", "footer", "homepage", "article", "guide", "comments"]);
+  assert.deepEqual(labels('{|}'), ["studio", "publication", "style", "footer", "homepage", "article", "guide", "comments"]);
   assert.ok(labels('{"homepage":{ | }}').includes("search"));
   assert.deepEqual(labels('{"homepage":{"search":{"position":"above", "|"}}}'), []);
   assert.ok(labels('{"article":{"body":{ | }}}').includes("size"));

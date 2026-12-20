@@ -107,6 +107,13 @@ test("completed standalone citations remain rendered components on reload", () =
   assert.equal(serializeDoc(editor.state.doc).markdown, source);
 });
 
+test("inline citations retain surrounding prose and their exact source URL", () => {
+  const source = 'See [Citation url="https://doi.org/10.1000/example" title="Field study"]study limitations[/Citation].';
+  const editor = fixture(source, 0);
+  assert.equal(editor.state.doc.firstChild?.type.name, MARGIN_COMPONENT);
+  assert.equal(serializeDoc(editor.state.doc).markdown, source);
+});
+
 test("whole-paragraph code selection keeps the caret in code", () => {
   const editor = fixture("selected", 1, 9);
   insertCodeBlockAtSelection(editor);

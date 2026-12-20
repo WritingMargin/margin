@@ -25,7 +25,22 @@ CREATE TABLE IF NOT EXISTS admins (
     seo JSONB NOT NULL DEFAULT '{"title":"","description":"","image":""}',
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     citation_documents JSONB NOT NULL DEFAULT '[]', cover_mode TEXT NOT NULL DEFAULT 'player'
-  ); CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK (id=1), theme JSONB NOT NULL);
+  ); CREATE TABLE IF NOT EXISTS settings (
+    id INTEGER PRIMARY KEY CHECK (id=1), theme JSONB NOT NULL, design_version TEXT NOT NULL DEFAULT ''
+  );
+  CREATE TABLE IF NOT EXISTS design_snapshots (
+    sequence BIGSERIAL PRIMARY KEY, id TEXT NOT NULL UNIQUE, revision TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('candidate','publish','restore','update','legacy','publication','readers')),
+    snapshot JSONB NOT NULL, changes JSONB NOT NULL, author JSONB NOT NULL,
+    schema_version INTEGER NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  );
+  CREATE INDEX IF NOT EXISTS design_snapshots_kind_idx ON design_snapshots(kind,sequence);
+  CREATE INDEX IF NOT EXISTS design_snapshots_revision_idx ON design_snapshots(revision);
+  CREATE TABLE IF NOT EXISTS design_preview_grants (
+    id TEXT PRIMARY KEY, candidate_id TEXT NOT NULL REFERENCES design_snapshots(id) ON DELETE CASCADE,
+    token_hash TEXT NOT NULL UNIQUE, expires_at TIMESTAMPTZ NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS design_preview_expiry_idx ON design_preview_grants(expires_at);
   CREATE TABLE IF NOT EXISTS post_media_references (
     post_id TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
     revision TEXT NOT NULL, address TEXT NOT NULL,
@@ -62,6 +77,10 @@ CREATE TABLE IF NOT EXISTS admins (
     email TEXT PRIMARY KEY, status TEXT NOT NULL CHECK (status IN ('pending','subscribed','unsubscribed')),
     confirmation_hash TEXT UNIQUE, confirmation_expires_at TIMESTAMPTZ, unsubscribe_hash TEXT UNIQUE NOT NULL,
     last_requested_at TIMESTAMPTZ, confirmed_at TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  );
+  CREATE TABLE IF NOT EXISTS design_assets (
+    id TEXT PRIMARY KEY, object_key TEXT NOT NULL UNIQUE, content_type TEXT NOT NULL,
+    name TEXT NOT NULL, size_bytes BIGINT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   );
   CREATE TABLE IF NOT EXISTS blog_logos (id TEXT PRIMARY KEY, object_key TEXT NOT NULL, content_type TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS uploaded_covers (id TEXT PRIMARY KEY, object_key TEXT NOT NULL, content_type TEXT NOT NULL);

@@ -10,7 +10,7 @@ func setupPublicationType(input Row) string {
 }
 
 func (a *App) createOwner(ctx context.Context, email, digest, kind string) {
-	theme := a.settings(ctx)
+	theme := a.liveDesign(ctx).theme
 	theme["publicationType"] = kind
 	tx, err := a.DB.SQL.BeginTx(ctx, nil)
 	must(err)

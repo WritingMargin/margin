@@ -19,6 +19,7 @@
     "lint:web": "eslint src shared cli tests packaging examples *.ts --max-warnings 0",
     "test:frontend": "go -C backend test ./internal/blog -run \"PublicHTML|PublicDiscovery|WorkspaceHTML\"",
     "test:backend": "npm run build:server && node --import tsx tests/backend-contract.ts",
+    "test:ui": "npm run build:web && npm run build:server && node tests/design-studio-browser.mjs && node tests/passage-citation-browser.mjs && node tests/peer-research-browser.mjs",
     "test:deploy": "node tests/deploy-proxy-smoke.mjs",
     "generate:openapi": "npm run generate:authoring && node packaging/generate-openapi.mjs",
     "check:openapi": "npm run check:authoring && node packaging/generate-openapi.mjs --check",

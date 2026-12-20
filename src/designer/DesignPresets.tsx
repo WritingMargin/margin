@@ -1,63 +1,79 @@
 import { contentTemplatesFor } from "../../shared/template-catalog";
 import { contentDesign } from "../../shared/content-types";
+import { replaceRoot } from "./layout-model";
 import { useState } from "react";
 import { applySectionPreset, matchesPreset, sectionColors, type DesignSurface, type PageTemplate } from "../../shared/design-presets";
 import { useTemplateCatalog } from "./useTemplateCatalog";
 import type { Theme } from "../../shared/types";
-import TemplatePreview, { TemplatePage } from "./TemplatePreview";
+import { Check, Undo2 } from "lucide-react";
+import { typography } from "../../shared/typography";
 import type { DesignerController } from "./useDesigner";
-import "./design-presets.css";
+import { Button } from "../components/Button";
+import DesignChoice from "./DesignChoice";
 
-const sections = {
-  homepage: { label: "Homepage", description: "Choose how readers discover your publication." },
-  article: { label: "Article", description: "Choose how readers experience your writing." },
-  guide: { label: "Guide", description: "Choose a design for user guides and playbooks." },
-};
+function presetStatus(section: DesignSurface, local: Theme, templates: PageTemplate[]) {
+  const current = { ...(section === "homepage" ? local.homepage : contentDesign(local, section)), ...sectionColors(local, section) };
+  const surface = section === "homepage" ? "home" : section;
+  const custom = local.studio?.[surface];
+  const active = custom ? undefined : templates.find(template => matchesPreset(current, { ...(section === "homepage" ? { sections: undefined } : {}), ...template.design }));
+  return { surface, custom, active } as const;
+}
 
-export default function DesignPresets({ state, section }: { state: DesignerController; section: DesignSurface }) {
+type Props = { state: DesignerController; section: DesignSurface; onPreview: (theme?: Theme) => void };
+
+export default function DesignPresets({ state, section, onPreview }: Props) {
   const { local, setLocal } = state;
-  const [preview, setPreview] = useState<PageTemplate | null>(null);
-  const [last, setLast] = useState<{ before: Theme; after: Theme; name: string } | null>(null);
-  const { label, description } = sections[section];
+  const [preview, setPreview] = useState<PageTemplate>();
+  const [last, setLast] = useState<{ before: Theme; after: Theme }>();
   const catalog = useTemplateCatalog();
   const templates = section === "homepage" ? catalog.homepage : contentTemplatesFor(catalog, section);
-  const current = { ...(section === "homepage" ? local.homepage : contentDesign(local, section)), ...sectionColors(local, section) };
-  const active = templates.find(template => matchesPreset(current, { ...(section === "homepage" ? { sections: undefined } : {}), ...template.design }));
-  const disabled = state.saving || state.uploadingLogo || state.config.pending;
-  const apply = (template: PageTemplate) => {
+  const { surface, custom, active } = presetStatus(section, local, templates);
+  const compose = (template: PageTemplate) => {
     const after = applySectionPreset(local, section, template.design);
-    setLast({ before: local, after, name: template.name });
+    if (custom) after.studio = replaceRoot(local.studio!, surface);
+    return after;
+  };
+  const inspect = (template?: PageTemplate) => {
+    setPreview(template);
+    onPreview(template ? compose(template) : undefined);
+  };
+  const apply = (template: PageTemplate) => {
+    const after = compose(template);
+    setLast({ before: local, after });
+    inspect();
     setLocal(after);
   };
-  return <section className="template-gallery" id="design-controls-panel" role="tabpanel" aria-labelledby={`design-tab-${section}`}>
-    <div className="template-gallery-heading">
-      <div><h2>{label} templates</h2><p>{description} Each template includes layout, colors, and typography. Explore it with your published posts.</p></div>
-      <button type="button" className="button" onClick={() => state.config.setMode("controls")}>Preview & customize</button>
+  return <section className="proof-templates" aria-label={section + " design"}>
+    <div className="studio-row">
+      <h3>Page templates</h3>
+      {last?.after === local && <Button variant="text" aria-label="Undo template" disabled={state.busy} onClick={() => {
+        inspect(); setLocal(last.before); setLast(undefined);
+      }}><Undo2 size={14} />Undo</Button>}
     </div>
-    <div className="template-gallery-status" role="status">
-      <span>Current template: <strong>{active?.name ?? "Custom"}</strong></span>
-      {last?.after === local && <><span>{last.name} selected. Save design to publish.</span><button type="button" className="text-link" disabled={disabled} onClick={() => { setLocal(last.before); setLast(null); }}>Undo template</button></>}
-    </div>
-    <div className="page-template-grid">
-      {templates.map(template => <TemplateCard key={template.id} template={template} theme={local} section={section} compatibility={section === "homepage" ? "Homepage" : Object.keys(catalog.content?.find(item => item.id === template.id)?.designs ?? { article: true }).join(" · ")} selected={active?.id === template.id} disabled={disabled} onSelect={() => apply(template)} onPreview={() => setPreview(template)} />)}
-    </div>
-    {preview && <TemplatePreview template={preview} content={state.previewContent} theme={local} section={section} onClose={() => setPreview(null)} onUse={() => { apply(preview); state.config.setMode("controls"); }} />}
-    <p className="template-gallery-note">{label} templates update only this section. Your publication name, text, and saved posts stay yours. Customize any template before saving.</p>
+    {custom && <p>Applying a template replaces this page’s custom layout.</p>}
+    {templates.map(template => <TemplateRow key={template.id} template={template} selected={active?.id === template.id}
+      inspecting={preview?.id === template.id} disabled={state.busy} onPreview={inspect} onApply={apply} />)}
+    <Button variant="text" className="proof-customize" onClick={() => state.config.setMode("controls")}>Customize current template</Button>
   </section>;
 }
 
-function TemplateCard({ template, theme, section, compatibility, selected, disabled, onSelect, onPreview }: { template: PageTemplate; theme: Theme; section: DesignSurface; compatibility: string; selected: boolean; disabled: boolean; onSelect: () => void; onPreview: () => void }) {
-  const preview = applySectionPreset(theme, section, template.design);
-  return <article className={`page-template-card ${selected ? "selected" : ""}`}>
-    <div className="page-template-preview" aria-hidden="true" inert style={{ background: template.design.background }}>
-      <div className="page-template-site">
-        <TemplatePage theme={preview} section={section} />
-      </div>
-    </div>
-    <div className="page-template-info">
-      <div><h3>{template.name}</h3><p>{template.description}</p><small className="template-compatibility">Supports {compatibility}</small></div>
-      <div className="page-template-actions"><button type="button" className="button" aria-label={`Preview ${template.name} template`} onClick={onPreview}>Explore layout</button>
-      <button type="button" className="button" aria-label={`Use ${template.name} template`} aria-pressed={selected} disabled={disabled} onClick={onSelect}>{selected ? "Selected" : "Use template"}</button></div>
-    </div>
-  </article>;
+type RowProps = { template: PageTemplate; selected: boolean; inspecting: boolean; disabled: boolean; onPreview: (template?: PageTemplate) => void; onApply: (template: PageTemplate) => void };
+function TemplateRow({ template, selected, inspecting, disabled, onPreview, onApply }: RowProps) {
+  const { background, text, font, headingFont, accent } = template.design;
+  return <div className="proof-template" data-inspecting={inspecting}>
+    <DesignChoice
+      className="proof-specimen"
+      label={template.name}
+      aria-label={`Preview ${template.name} template`}
+      aria-pressed={inspecting}
+      onClick={() => onPreview(inspecting ? undefined : template)}
+      artwork={<span className="proof-type" aria-hidden style={{ background, color: text, fontFamily: typography[headingFont || font || "serif"].family }}>Aa<i style={{ background: accent }} /></span>}
+      indicator={selected && <Check size={16} aria-label="Current template" />}
+    />
+    {inspecting && <div className="proof-template-actions">
+      <p>{template.description}</p>
+      <Button variant="primary" aria-label={`Use ${template.name} template`} disabled={disabled} onClick={() => onApply(template)}>Use template</Button>
+      <Button variant="text" onClick={() => onPreview()}>Cancel</Button>
+    </div>}
+  </div>;
 }

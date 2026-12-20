@@ -4442,6 +4442,999 @@
         ]
       }
     },
+    "/api/settings/design/assets": {
+      "get": {
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Return canonical local URLs, names, content types and sizes in bytes. This private library is independent of post attachments.\n\nAllowed token roles: owner.",
+        "tags": [
+          "Design"
+        ],
+        "summary": "List design library files",
+        "operationId": "listDesignAssets",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIDesignAssets"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          }
+        },
+        "x-token-roles": [
+          "owner"
+        ]
+      },
+      "post": {
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Upload a PNG, JPEG, WebP, GIF or single-face WOFF2 file up to 4 MiB as standard base64 without a data URL prefix. Use the returned URL unchanged for logo, artworkImage, image src, backgroundImage or fontAsset. Uploading does not publish the file.\n\nAllowed token roles: owner.",
+        "tags": [
+          "Design"
+        ],
+        "summary": "Upload a private design file",
+        "operationId": "uploadDesignAsset",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/blog.APIUploadDesignAsset"
+              }
+            }
+          },
+          "description": "Upload a private design file",
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIDesignAsset"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request Entity Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          }
+        },
+        "x-token-roles": [
+          "owner"
+        ]
+      }
+    },
+    "/api/settings/design/export": {
+      "post": {
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Export the current presentation or a prepared candidate, optionally patched with changes. Save the returned JSON object as a .margin-theme file. Embeds local design files up to 4 MiB each, 8 MiB total and 32 files. External links are retained without network access.\n\nAllowed token roles: owner.",
+        "tags": [
+          "Design"
+        ],
+        "summary": "Export a portable Margin theme",
+        "operationId": "exportDesignTheme",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/blog.APIExportDesignTheme"
+              }
+            }
+          },
+          "description": "Export a portable Margin theme",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIDesignTheme"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request Entity Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          }
+        },
+        "x-token-roles": [
+          "owner"
+        ]
+      }
+    },
+    "/api/settings/design/history": {
+      "get": {
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Lists the latest 50 prior live designs and 50 immutable candidates, newest first. Changes are dotted field paths. Each history ID restores the design immediately before that action. Optionally include a candidate's full design by ID.\n\nAllowed token roles: owner.",
+        "tags": [
+          "Design"
+        ],
+        "summary": "List recent design history and private candidates",
+        "operationId": "listDesignHistory",
+        "parameters": [
+          {
+            "description": "Include this private candidate",
+            "name": "candidateId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIDesignHistory"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          }
+        },
+        "x-token-roles": [
+          "owner"
+        ]
+      }
+    },
+    "/api/settings/design/import": {
+      "post": {
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Pass a complete exported .margin-theme JSON object with the current revision. Validates local files and remaps their references. Preserves publication identity and reader permissions. Review the candidate before publishing.\n\nAllowed token roles: owner.",
+        "tags": [
+          "Design"
+        ],
+        "summary": "Import a Margin theme as a private candidate",
+        "operationId": "importDesignTheme",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/blog.APIImportDesignTheme"
+              }
+            }
+          },
+          "description": "Import a Margin theme as a private candidate",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIDesignCandidate"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request Entity Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          }
+        },
+        "x-token-roles": [
+          "owner"
+        ]
+      }
+    },
+    "/api/settings/design/inspect": {
+      "get": {
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Inspect live or candidate public HTML without creating a link. Returns headings, links, layout CSS, structural warnings, available public topics and recent published article paths. Optional portable export omits identity and reader permissions. Use a browser for visual and interaction checks.\n\nAllowed token roles: owner.",
+        "tags": [
+          "Design"
+        ],
+        "summary": "Inspect the rendered design and public content inventory",
+        "operationId": "inspectBlogDesign",
+        "parameters": [
+          {
+            "description": "Prepared candidate ID. Defaults to live design",
+            "name": "candidateId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Publication path /, /privacy or /post/{slug}",
+            "name": "path",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Include portable design data and asset references",
+            "name": "portable",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          }
+        },
+        "x-token-roles": [
+          "owner"
+        ]
+      }
+    },
+    "/api/settings/design/prepare": {
+      "post": {
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Save a private candidate based on the current revision, optionally refining a candidate from the same base. Changes are an object merge patch, with null removing overrides and arrays replacing in full. Supply portable from inspectBlogDesign to import a presentation into a new draft. Apply ordered layout operations after the patch. Do not change name, description, publicationType or reader permissions. This never publishes.\n\nAllowed token roles: owner.",
+        "tags": [
+          "Design"
+        ],
+        "summary": "Prepare an immutable design candidate",
+        "operationId": "prepareDesign",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/blog.APIPrepareDesign"
+              }
+            }
+          },
+          "description": "Base revision and proposed changes",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIDesignCandidate"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          }
+        },
+        "x-token-roles": [
+          "owner"
+        ]
+      }
+    },
+    "/api/settings/design/preview": {
+      "post": {
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Return a revocable preview link valid for 30 minutes. Anyone with the link can see this design with public content. The optional path selects /, /privacy, /pages/{slug} or /post/{slug}. Navigation may visit other public pages of the same candidate. This does not publish or grant access to drafts or private reader data.\n\nAllowed token roles: owner.",
+        "tags": [
+          "Design"
+        ],
+        "summary": "Create a private candidate preview",
+        "operationId": "previewDesign",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/blog.APIPreviewDesign"
+              }
+            }
+          },
+          "description": "Prepared candidate and optional page path",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIDesignPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          }
+        },
+        "x-token-roles": [
+          "owner"
+        ]
+      }
+    },
+    "/api/settings/design/preview/{id}": {
+      "delete": {
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Invalidate one link by preview ID. Other links for the same candidate remain active. Does not remove the candidate or change any live settings.\n\nAllowed token roles: owner.",
+        "tags": [
+          "Design"
+        ],
+        "summary": "Revoke a design preview link",
+        "operationId": "revokeDesignPreview",
+        "parameters": [
+          {
+            "description": "Preview ID, not the access token",
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIRevokedDesignPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          }
+        },
+        "x-token-roles": [
+          "owner"
+        ]
+      }
+    },
+    "/api/settings/design/publish": {
+      "post": {
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Live change requiring owner approval. Activate exactly the reviewed candidate on its original live revision. Revalidate the saved snapshot and atomically archive the previous presentation. A conflict requires rereading the current design and preparing a new candidate.\n\nAllowed token roles: owner.",
+        "tags": [
+          "Design"
+        ],
+        "summary": "Publish a prepared design",
+        "operationId": "publishDesign",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/blog.APIPublishDesign"
+              }
+            }
+          },
+          "description": "Candidate ID and current live revision",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIBlogDesign"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          }
+        },
+        "x-token-roles": [
+          "owner"
+        ]
+      }
+    },
+    "/api/settings/design/restore": {
+      "post": {
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Owner-authorized live change. Given a history ID and current live revision, restore that presentation as a new revision. Keep the current publication name, description, type and reader permissions. Returns a conflict if another writer has changed the current design.\n\nAllowed token roles: owner.",
+        "tags": [
+          "Design"
+        ],
+        "summary": "Restore a prior public design",
+        "operationId": "restoreDesign",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/blog.APIRestoreDesign"
+              }
+            }
+          },
+          "description": "Current revision and history ID",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIBlogDesign"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/blog.APIError"
+                }
+              }
+            }
+          }
+        },
+        "x-token-roles": [
+          "owner"
+        ]
+      }
+    },
     "/api/settings/design/validate": {
       "post": {
         "security": [
@@ -5543,6 +6536,221 @@
           }
         }
       },
+      "blog.APIDesignAsset": {
+        "type": "object",
+        "required": [
+          "contentType",
+          "id",
+          "name",
+          "size",
+          "url"
+        ],
+        "properties": {
+          "contentType": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "blog.APIDesignAssets": {
+        "type": "object",
+        "required": [
+          "assets"
+        ],
+        "properties": {
+          "assets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/blog.APIDesignAsset"
+            }
+          }
+        }
+      },
+      "blog.APIDesignCandidate": {
+        "type": "object",
+        "required": [
+          "candidateId",
+          "changes",
+          "design",
+          "revision"
+        ],
+        "properties": {
+          "candidateId": {
+            "type": "string"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "design": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "revision": {
+            "type": "string"
+          }
+        }
+      },
+      "blog.APIDesignHistory": {
+        "type": "object",
+        "required": [
+          "candidates",
+          "history"
+        ],
+        "properties": {
+          "candidate": {
+            "$ref": "#/components/schemas/blog.APIDesignCandidate"
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/blog.APIDesignSnapshot"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/blog.APIDesignSnapshot"
+            }
+          }
+        }
+      },
+      "blog.APIDesignPreview": {
+        "type": "object",
+        "required": [
+          "expiresAt",
+          "id",
+          "previewUrl"
+        ],
+        "properties": {
+          "expiresAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "previewUrl": {
+            "type": "string"
+          }
+        }
+      },
+      "blog.APIDesignSnapshot": {
+        "type": "object",
+        "required": [
+          "author",
+          "changes",
+          "createdAt",
+          "id",
+          "kind",
+          "revision",
+          "schemaVersion"
+        ],
+        "properties": {
+          "author": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "schemaVersion": {
+            "type": "integer"
+          }
+        }
+      },
+      "blog.APIDesignTheme": {
+        "type": "object",
+        "required": [
+          "assets",
+          "design",
+          "external",
+          "format",
+          "version"
+        ],
+        "properties": {
+          "assets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/blog.APIDesignThemeFile"
+            }
+          },
+          "design": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "external": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "margin-theme"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "enum": [
+              1
+            ]
+          }
+        }
+      },
+      "blog.APIDesignThemeFile": {
+        "type": "object",
+        "required": [
+          "contentType",
+          "data",
+          "name",
+          "url"
+        ],
+        "properties": {
+          "contentType": {
+            "type": "string"
+          },
+          "data": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
       "blog.APIError": {
         "type": "object",
         "properties": {
@@ -5558,6 +6766,26 @@
           "status": {
             "description": "Included when a post has no public link.",
             "type": "string"
+          }
+        }
+      },
+      "blog.APIExportDesignTheme": {
+        "type": "object",
+        "required": [
+          "revision"
+        ],
+        "properties": {
+          "candidateId": {
+            "type": "string"
+          },
+          "changes": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "revision": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1
           }
         }
       },
@@ -5590,6 +6818,23 @@
             "type": "string",
             "maxLength": 2048,
             "minLength": 1
+          }
+        }
+      },
+      "blog.APIImportDesignTheme": {
+        "type": "object",
+        "required": [
+          "revision",
+          "theme"
+        ],
+        "properties": {
+          "revision": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1
+          },
+          "theme": {
+            "$ref": "#/components/schemas/blog.APIDesignTheme"
           }
         }
       },
@@ -5920,6 +7165,52 @@
           }
         }
       },
+      "blog.APIPrepareDesign": {
+        "type": "object",
+        "required": [
+          "revision"
+        ],
+        "properties": {
+          "candidateId": {
+            "type": "string"
+          },
+          "changes": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "portable": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "revision": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1
+          }
+        }
+      },
+      "blog.APIPreviewDesign": {
+        "type": "object",
+        "required": [
+          "candidateId"
+        ],
+        "properties": {
+          "candidateId": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 420
+          }
+        }
+      },
       "blog.APIProfileLink": {
         "type": "object",
         "required": [
@@ -6030,6 +7321,23 @@
           }
         }
       },
+      "blog.APIPublishDesign": {
+        "type": "object",
+        "required": [
+          "candidateId",
+          "revision"
+        ],
+        "properties": {
+          "candidateId": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1
+          }
+        }
+      },
       "blog.APIRecommendations": {
         "type": "object",
         "required": [
@@ -6076,6 +7384,23 @@
             "type": "string",
             "format": "uri",
             "maxLength": 2048,
+            "minLength": 1
+          }
+        }
+      },
+      "blog.APIRestoreDesign": {
+        "type": "object",
+        "required": [
+          "id",
+          "revision"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string",
+            "maxLength": 64,
             "minLength": 1
           }
         }
@@ -6230,6 +7555,17 @@
           },
           "version": {
             "type": "integer"
+          }
+        }
+      },
+      "blog.APIRevokedDesignPreview": {
+        "type": "object",
+        "required": [
+          "revoked"
+        ],
+        "properties": {
+          "revoked": {
+            "type": "boolean"
           }
         }
       },
@@ -6687,6 +8023,36 @@
           }
         },
         "additionalProperties": false
+      },
+      "blog.APIUploadDesignAsset": {
+        "type": "object",
+        "required": [
+          "contentType",
+          "data",
+          "name"
+        ],
+        "properties": {
+          "contentType": {
+            "type": "string",
+            "enum": [
+              "image/png",
+              "image/jpeg",
+              "image/webp",
+              "image/gif",
+              "font/woff2"
+            ]
+          },
+          "data": {
+            "type": "string",
+            "maxLength": 5592408,
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1
+          }
+        }
       },
       "blog.APIUploadImage": {
         "type": "object",

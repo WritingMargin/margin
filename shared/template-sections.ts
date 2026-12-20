@@ -17,6 +17,7 @@ export function safeTemplateURL(value: string, image = false): boolean {
   return httpTemplateURL(value);
 }
 function localTemplateURL(value: string, image: boolean) {
+  if (image && /^\/api\/public\/design-assets\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(value)) return true;
   if (image) return /^\/api\/(public\/(covers|logos)\/|assets\/)[a-zA-Z0-9.-]+$/.test(previewMediaBase(value));
   return /^\/(?!\/)/.test(value) || /^#[a-zA-Z][\w-]*$/.test(value);
 }

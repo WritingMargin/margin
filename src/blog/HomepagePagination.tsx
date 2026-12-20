@@ -1,6 +1,7 @@
 import type { BlogHomepageController } from "./useHomepage";
 import { homepageQuery, paginationPages } from "../../shared/homepage";
 import { sitePath } from "../base-path";
+import { withCollectionPages } from "./useHomepageFeed";
 import "./homepage-pagination.css";
 
 export default function HomepagePagination({
@@ -21,7 +22,7 @@ export default function HomepagePagination({
   } = state;
   if (data.pages <= 1) return null;
   const href = (page: number) => {
-    const query = homepageQuery(page, search, selectedTags);
+    const query = withCollectionPages(homepageQuery(page, search, selectedTags));
     return sitePath("/") + (query ? `?${query}` : "") + "#posts";
   };
   if (design.pagination === "more")

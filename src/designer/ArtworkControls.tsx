@@ -1,3 +1,4 @@
+import DesignAssetField from "./DesignAssetField";
 import HeroVideoControls from "./HeroVideoControls";
 import Select from "../components/Select";
 import type { HomepageDesign } from "../../shared/types";
@@ -36,6 +37,8 @@ export default function ArtworkControls({ state }: Props) {
             <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled={uploadingLogo} onChange={uploadArtwork} />
             <small className="muted">PNG, JPEG, WebP, or GIF · up to 2 MB</small>
           </label>
+          <DesignAssetField label="Choose artwork from library" kind="image" value={homepage.artworkImage}
+            disabled={uploadingLogo} onChange={artworkImage => home({ artworkImage: artworkImage ?? "" })} />
           <label>
             Or use an image URL
             <input type="url" value={homepage.artworkImage || ""} maxLength={2048} placeholder="https://…" disabled={uploadingLogo} onChange={e => home({ artworkImage: e.target.value })} />

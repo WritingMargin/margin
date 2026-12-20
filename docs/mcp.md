@@ -47,6 +47,7 @@ Use MCP `resources/list` and `resources/read`:
 | `margin://authoring/guide` | `text/markdown` | Writing syntax, code blocks, media, examples, and revision-aware editing guidance |
 | `margin://authoring/blocks` | `application/json` | Supported block schemas, examples, and semantic constraints |
 | `margin://design/guide` | `text/markdown` | Customisation workflow, partial JSON edits, hero components and dynamic variables |
+| `margin://design/capabilities` | `application/json` | Layout surfaces, bindings, blocks, operations, style variants and limits |
 | `margin://design/schema` | `application/json` | Complete design schema and defaults generated from the design editor |
 
 The authoring resources contain the same versioned-with-the-engine documentation served at `/authoring.md` and `/authoring-blocks.json`. Both authoring and design references are bundled with the CLI. They do not contain private post content. The initialization instructions direct LLMs to read the resources before authoring. Clients must support reading MCP resources; connection alone does not guarantee the client loads them automatically.
@@ -71,6 +72,16 @@ The REST `getAuthoringGuide` operation remains available for generated clients. 
 | `get_blog_design` | Read design JSON and its current revision (owner only) |
 | `validate_blog_design` | Check partial design changes without saving (owner only) |
 | `update_blog_design` | Apply partial design changes with a revision check (owner only) |
+| `prepare_design` | Save a private candidate from a patch, node edits or portable design |
+| `list_design_components` | Discover styles, native parts, page options and visual review support |
+| `render_design` / `inspect_element` | Capture a PNG or inspect element geometry and computed CSS |
+| `audit_design` / `compare_designs` | Check layout and text accessibility or compare rendered pixels |
+| `upload_design_asset` / `list_design_assets` | Add and reuse local images and WOFF2 fonts |
+| `export_design_theme` / `import_design_theme` | Transfer a `.margin-theme` package including local files and prepare a private draft |
+| `inspect_design` | Read rendered structure, styles, warnings, published paths and optional portable export |
+| `preview_design` / `revoke_design_preview` | Create or revoke a 30-minute private preview |
+| `publish_design` | Publish an approved candidate on the reviewed revision |
+| `list_design_history` / `restore_design` | List saved drafts and prior designs or restore a design as a new revision |
 | `get_site_seo`, `update_site_seo` | Read/replace publication SEO (owner only) |
 | `get_author_profile`, `update_author_profile` | Read or replace the shared public author profile (owner token or OAuth `settings:manage`) |
 
@@ -78,7 +89,7 @@ Read the profile before editing it. Preserve its other fields and set `website` 
 
 With Google connected under Blog SEO, call `list_search_console_properties`, then `submit_google_sitemap` with `input.property` or `inspect_google_article` with `input.property` and `input.slug`. These require owner access or OAuth `settings:manage`.
 
-The owner tool set has 29 tools. Post read/write schemas combine the relevant operations from Margin's OpenAPI contract; the available actions reflect the token role or approved OAuth scopes. Path and query parameters are top-level arguments; a JSON request body goes in `input`. Results contain `{ "status": 200, "data": ... }`; failed API operations set MCP `isError` and retain the API status and error code. Schema validation errors also set `isError` and explain the invalid argument.
+The owner tool set has 43 tools. Post read/write schemas combine the relevant operations from Margin's OpenAPI contract; the available actions reflect the token role or approved OAuth scopes. Path and query parameters are top-level arguments; a JSON request body goes in `input`. Results contain `{ "status": 200, "data": ... }`; failed API operations set MCP `isError` and retain the API status and error code. Schema validation errors also set `isError` and explain the invalid argument.
 
 For example, call `get_post` with `{"id":"POST_ID"}`, then call `update_post` with:
 
@@ -198,7 +209,9 @@ The URL uses the current slug, publication domain and mount path. All token role
 
 ## Blog customisation
 
-Read `margin://design/guide` and `margin://design/schema`, then call `get_blog_design`. Homepage, article and guide design objects are independently editable, alongside branding, colours, typography, comments and footer settings. Hero sections support the existing dynamic bindings such as `blog.title`, `content.title` and `content.cover`.
+An owner can grant `design:draft` for inspection and private changes, then publish from Versions in the designer. Add `design:publish` for MCP publishing and restoration. Owner API tokens and existing `settings:manage` connections retain access.
+
+Read `margin://design/guide`, `margin://design/capabilities` and `margin://design/schema`, then call `get_blog_design`. Homepage, article and guide design objects are independently editable, alongside branding, colours, typography, comments and footer settings. Hero sections support the existing dynamic bindings such as `blog.title`, `content.title` and `content.cover`.
 
 For example, validate a homepage layout change without saving:
 
@@ -212,7 +225,9 @@ For example, validate a homepage layout change without saving:
 }
 ```
 
-Pass that to `validate_blog_design`, then add `input.revision` from its response and call `update_blog_design` to save when the user wants the change applied. Changes affect the live blog immediately. Validation is not a visual preview; use the existing Customise preview for that.
+Call `validate_blog_design` for a dry run. For review, add `input.revision` from the live design and call `prepare_design`. Use the returned candidate ID with `inspect_design` and `preview_design`. Anyone with the link can see the candidate for 30 minutes with published content. Revoke it after review. After approval, pass the same revision and candidate ID to `publish_design`. The older `update_blog_design` applies changes immediately.
+
+The [design guide](../cli/skills/margin-authoring/references/design.md) covers responsive grids, reusable cards, article and guide layouts, per-post styling, node operations, portable designs and rollback. The optional `studio` field keeps the layout inside the publication. No rebuild or external runtime is required.
 
 Nested objects merge, omitted fields stay unchanged, arrays replace entirely, and `null` removes optional overrides. The complete result is checked by the backend validator. Concurrent saves return `409` instead of overwriting newer changes. These tools use the storage/API design format, which differs from the grouped editor export; the resource documents the exact format.
 
@@ -236,3 +251,11 @@ Every HTTP request requires a valid bearer token, and any supplied Origin is che
 ### Audit an article
 
 Use `audit_article` with `input.mode: "draft"` and either `input.article` (title, slug, Markdown content, optional SEO, cover and excerpt) or a saved `input.id`. After publishing, use `input.mode: "public"` with the post ID to verify the actual public HTML. Set `input.intent` to `index` or `hidden` to check the intended audience. Omitting it respects an explicitly hidden post. The tool returns a JSON report with actionable errors, warnings, suggestions and unavailable measurements. It never changes an article. The editor’s **Post details → SEO & sharing → SEO checks** and `margin audit article.md --json` use the same endpoint. To verify from the CLI, run `margin audit --id POST_ID --public --json`. Only public HTTP responses are inspected, with no credentials.
+
+The component guides cover [reusable components](studio-components.md), [post queries](studio-queries.md), [dynamic fields and cards](studio-dynamic.md), [page frames and article anatomy](studio-structure.md) and [native controls](studio-interactions.md). All use the same validated design model in the editor and MCP.
+
+## Visual design review
+
+The blog, designer, preview links and theme transfers run with the Margin binary. To enable server-side screenshots, computed styles, audits and visual comparisons, set `MARGIN_DESIGN_BROWSER` to an absolute path to a sandboxed Chromium or Chrome executable on the server. The current launcher needs a host that supports passing file descriptors to a child process (macOS or Linux). Run it as an unprivileged user. A client can check `visualReview.available` with `list_design_components`. Without a browser, use `inspect_design` and the private preview link.
+
+Visual tools use the same `design:draft` scope as inspecting a candidate. Each call starts a temporary profile with a 30 second limit. Margin renders public HTML with local assets through a private pipe. Only the built-in studio controls run. External resources, publication scripts, accounts, navigation and form submissions are disabled. Use `explain_design_style` to trace rules, `audit_responsive_design` to compare up to six widths and `test_design_interactions` to exercise up to 16 pointer, keyboard and form-control steps. The audit samples up to 5,000 elements, skips complex backgrounds for contrast and reports up to 80 findings. It is a quick review aid. Check keyboard, assistive technology and reader workflows separately. See [the MCP design guide](../cli/skills/margin-authoring/references/design.md) for arguments and examples.

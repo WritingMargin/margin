@@ -105,6 +105,7 @@ func (r keyRotation) snapshot(ctx context.Context, db *Database) ([]string, []ro
 func reencryptionKeys(ctx context.Context, tx *sql.Tx) ([]string, error) {
 	rows, err := tx.QueryContext(ctx, `SELECT content_key AS key FROM posts
 		UNION SELECT object_key FROM blog_logos
+		UNION SELECT object_key FROM design_assets
 		UNION SELECT object_key FROM uploaded_covers
 		UNION SELECT object_key FROM uploaded_videos
 		UNION SELECT object_key FROM uploaded_audio

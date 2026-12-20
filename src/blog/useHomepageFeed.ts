@@ -87,7 +87,18 @@ export function useHomepageFeed(
   };
 }
 
+// Server-rendered collections can advance independently of the search feed.
+export function withCollectionPages(key: string) {
+  if (typeof document === "undefined" || !document.querySelector("#public-root[data-studio=home]")) return key;
+  const query = new URLSearchParams(key);
+  for (const [name, value] of new URLSearchParams(location.search)) {
+    if (/^collection-[a-z][a-z0-9-]{0,63}$/.test(name) && /^[1-9]\d{0,5}$/.test(value)) query.set(name, value);
+  }
+  return query.toString();
+}
+
 function updateQueryURL(page: number, key: string) {
+  key = withCollectionPages(key);
   if (page !== 1 || location.search.slice(1) === key) return;
   history.replaceState(history.state, "", sitePath("/") + (key ? `?${key}` : "") + "#posts");
 }

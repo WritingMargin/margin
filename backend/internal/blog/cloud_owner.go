@@ -87,7 +87,7 @@ func (a *App) cloudBootstrap(w http.ResponseWriter, r *http.Request) {
 
 // The owner and immutable cloud identity commit together. Never claim an existing local owner.
 func (a *App) cloudInsertOwner(ctx context.Context, email, name string, binding Row) bool {
-	theme := a.settings(ctx)
+	theme := a.liveDesign(ctx).theme
 	theme["name"], theme["publicationType"] = name, "blog"
 	tx, err := a.DB.SQL.BeginTx(ctx, nil)
 	must(err)

@@ -60,11 +60,79 @@ In **Publication designer → JSON**, add `tableOfContents` inside `article` or 
 
 The post’s on/off and placement choices remain independent. An omitted config preserves the original contents appearance. A template replaces this object as a unit; templates without it reset to the default appearance. The JSON editor offers field suggestions and validation, and the design is shared by the editor, full preview, and published page.
 
+## Custom page layouts
+
+Open **Publication designer** and use the page name at the top to switch between the homepage, articles, guides, comments and footer. Choose **Layout** for page structure. Start with the current homepage or try a new arrangement. Once you choose a layout, the starter options move under **Change layout**.
+
+Select a block in the preview or choose it under **Outline**. On a phone, **Expand inspector** gives you more room to edit. Open **Appearance** to style just this block or assign a shared style. Editing a shared style changes every block that uses it. **Effective overrides** shows which values come from the shared style and which the block overrides.
+
+Use **Desktop preview**, **Mobile preview** or **Expand preview** to check the layout. You can switch between published articles or guides. If you have none of the selected type, Margin shows a labelled sample. Previewing edits here does not save changes or create a shareable link.
+
+The layout picker also offers a shared header, footer, story cards and individual published articles or guides. A custom body can override the post’s contents placement. The manuscript and reader notes stay with the post. **Change layout → Use standard layout** removes the selected custom layout.
+
+- **Review draft** saves a private version. Choose a preview page and select **Preview draft** to see published content in the new layout. Anyone with the link can see the preview for 30 minutes or until you revoke it. Reader actions are disabled.
+- **Publish draft** activates the reviewed version. **Save design** applies the current editor changes immediately.
+- **Versions** lists drafts and earlier designs. Restoring an entry brings back the appearance from just before that change. Your published writing, publication identity and reader permissions stay in place.
+- **Export design** saves portable JSON with asset references. **Import design** opens a private draft. Check the asset report and replace any missing files before publishing.
+
+Your own AI can [prepare designs using MCP](mcp.md#blog-customisation). Grant only `design:draft` to keep publication decisions in the designer.
+
+### Style blocks and component parts
+
+Select a block, open **Appearance**, then choose a group under **Properties**. Start with **Basics** for colours, type and spacing. **Layout** controls the direction, wrapping, alignment and order of flex items. **Grid** controls column counts, spans and gaps. Individual edge values in **Spacing** and **Borders** take precedence over the overall value. Clear an override to let the underlying style take effect.
+
+- In **Typography**, enter a font size in pixels or use `clamp(16px, 4vw, 48px)` to scale with the viewport between fixed limits. The supported range is 12–120 pixels. **Size** also accepts percentages, `rem`, `ch`, `vw`, `vh` and `auto`.
+- In **Background**, try `linear-gradient(120deg, #ffffff, #eeeeee)` or `radial-gradient(circle, #ffffff, #eeeeee)`. Gradients take two to four six-digit colours. A shadow such as `0px 4px 12px #20202022` sets horizontal offset, vertical offset, blur and colour. You can add a spread value before the colour.
+- Use **State** to change a block for hover, focus, dark mode, print or a screen width. In **Motion**, set the transition time on the default state and apply lift or scale on hover or focus. Margin skips these effects for readers who prefer reduced motion.
+- **Breakpoints** affect the whole publication. Tablet rules apply up to 1024px by default. Compact rules apply after tablet rules up to 760px. Wide rules start at 1280px. Set increasing widths between 320px and 2560px.
+
+Choose **New shared style**, select its name, then enable **Edit shared style everywhere** to edit the shared values. In **Component parts**, choose a part and assign a shared style. For example, change the titles inside a feed without restyling its search box. Optional parts have a visibility switch. Keep the visual reading order consistent with the order in **Outline** for keyboard and screen reader users.
+
+Use **Design tokens** to name up to 64 reusable values. Create `ink` with the value `#344332`, select it under **Use token**, then choose **Text color** under **Apply to**. Changing `ink` updates every reference. A token holds one literal value. Margin checks that value against each property where you use it.
+
+This example is a complete `studio` object for a homepage. The title uses the same shared style as the feed titles, with a smaller font on compact screens.
+
+```json
+{
+  "version": 1,
+  "tokens": { "ink": "#344332", "gutter": 16 },
+  "styles": {
+    "headline": { "color": "$ink", "fontWeight": 600, "compact": { "fontSize": 20 } }
+  },
+  "home": {
+    "id": "front", "kind": "stack", "css": { "gap": "$gutter" },
+    "children": [
+      { "id": "title", "kind": "text", "as": "h1", "text": "Field notes", "style": "headline" },
+      { "id": "archive", "kind": "feed", "parts": { "postTitle": "headline" }, "hiddenParts": ["postMeta"] }
+    ]
+  }
+}
+```
+
+**Scoped CSS** adds publication-wide rules after the structured block styles. Target one existing block ID per rule. The optional states are `:hover`, `:focus` and `:focus-within`. For example, add the following to the layout above.
+
+```css
+#title { border-bottom-width: 1px; border-color: var(--ink); padding-bottom: var(--gutter); }
+#archive { max-width: 65ch; }
+```
+
+Margin accepts up to 64 rules and 16,384 characters. Each declaration uses the [supported properties and value limits](../backend/internal/blog/studio-declarations.json). Imports, arbitrary selectors, custom properties, URLs and scripts are rejected. Use the design asset picker for fonts and images. Update rules that reference a block before removing or renaming it.
+
+## Design assets and portable themes
+
+Open **Versions → Design assets** to upload artwork and fonts without attaching them to a post. Choose PNG, JPEG, WebP, GIF or a single-face WOFF2 font up to 4 MiB each. Images must fit within 8192 pixels on each side and 16 megapixels overall. The library lists canonical paths for use in JSON. The visual editor can also choose files directly for logos, artwork, image blocks, background images and uploaded typefaces.
+
+A new library file stays private. A draft preview link can load the files that draft references while the link is valid. Publishing the design makes its referenced files public. Replacing that design removes public access to files it no longer uses. Previous versions keep their files for restoration.
+
+To move a design between publications, open **Versions → Export theme**. The resulting `.margin-theme` file is a versioned JSON package. It includes the presentation and a copy of each referenced local design file, including fonts and artwork. Small MP4 and WebM hero videos travel with the package and stay separate from the destination’s post library. External URLs stay as links. Check file licenses and external links before sharing the package. Packages support up to 32 files, 4 MiB per file and 8 MiB in total. Use **Export design** for a smaller JSON file that keeps links to local files.
+
+On the destination publication, select **Versions → Import design** and choose the package. Margin checks the files and creates fresh local references in a private draft. Your publication name, description, reader permissions and posts stay in place. Review the draft, check any external links, then choose **Edit draft** or **Publish draft**. JSON designs and earlier grouped JSON exports use the same import button.
+
 ## Themes and templates
 
-Open **Publication designer → Templates** to browse complete page templates in a dedicated gallery. Each includes layout, colors, typography, width, borders, and corners. The **Homepage** gallery offers Journal, Magazine, Notebook, Midnight, Spotlight, Cover story, and Publication. The **Articles** and **Guides** galleries show only templates compatible with the selected content type, with compatibility labels for article-only, guide-only, and combined support. For example, Handbook supports guides, and Publication suite supports articles and guides. Choose each target independently: applying a guide template changes the guide design only.
+Open **Publication designer → Templates** and select a template to preview it with your content. Only compatible templates appear for the selected page. You can compare layouts, colors and typography before applying a template. Select it again to return to your current design.
 
-Choose **Use template**, then **Preview & customize** to review the live desktop or mobile preview and adjust individual settings. **Save design** publishes your changes. Your publication name, welcome text, posts, pagination, and comment permissions are preserved. Each content template applies to every item of its selected type. Existing designs keep their appearance until you choose a template or customize a setting.
+Applying a template replaces the custom layout for the selected page type. Applying a guide template leaves article designs alone. Use **Undo** to revert the change, or choose **Customize** to adjust individual settings. **Save design** publishes your changes. Your publication name, welcome text, posts, pagination and comment permissions are preserved.
 
 For starter content, choose a content type from **New**, then **Browse templates**. The picker filters outlines to the selected type. Essay, Research note, Engineering write-up, Tutorial, and Release notes provide editable Markdown outlines. Select a template card, review its outline preview, and choose **Use this outline**, or start writing on the blank page. Templates are available only for new drafts with an empty body; your title and post details stay intact. Save and publish through the usual editor controls.
 
@@ -242,3 +310,36 @@ These presentation overrides are optional. Both sections expose `style.typograph
 Content templates use catalog schema version 5. A catalog’s `content` entries contain `designs` keyed by `article` and/or `guide`; only declared targets are offered in their galleries. Each target has its own validated formatting configuration. Writing outlines declare `supportedContentTypes`; older outlines without that field remain article-only. Older catalogs remain readable, and bundled guide templates remain available when an older Central catalog is returned.
 
 Saved design JSON contains independent `article` and `guide` objects using the same supported header, body, and style options. Missing guide configurations use their built-in defaults without changing the article appearance. New combinations of supported formatting can be distributed as JSON templates; a new interactive capability still needs an engine implementation.
+
+## Custom pages and collections
+
+In **Homepage → Layout**, choose **New page** and enter an address such as `field-methods`. Select **Create page** to edit the page alongside a preview of your published writing. Set its page title, then open the stack in **Outline** to add text, links, images or collections. The page uses the shared header and footer. Link to it from a link block using `/pages/field-methods`. Margin adds your publication's base path. **Delete page** removes the page from the draft without deleting posts. Preview your changes before saving or publishing.
+
+A **Collection** displays published posts on a page or homepage. Use **Filter posts** to choose a topic, content type, featured status or specific posts. You can exclude particular posts and skip the first few matches. **Order** defaults to newest first, or follows an explicit list of slugs. Grouping uses the publication year, month or first topic. **Skip duplicates** omits posts already shown in earlier collections on the same page. **Show pagination** gives this collection its own previous and next links. It displays up to 12 posts at a time. Add an empty message or leave it blank to collapse an empty collection.
+
+Choose **New card** to design a reusable card, then select it in a collection. **Link entire card** gives each card one link to the post. It turns internal links and topic links into plain labels. Leave it off if readers need those links separately.
+
+The homepage may include one **Post feed** for search and topic filters. A collection-only homepage can omit it. Readers following existing search or topic URLs still see the matching feed. Custom pages use collections instead of a second native feed.
+
+For a layout JSON or MCP edit, add an entry to `studio.pages`. This example creates a guide index with a separate page of results for every six guides.
+
+```json
+{
+  "field-methods": {
+    "id": "field-methods",
+    "kind": "stack",
+    "children": [
+      { "id": "methods-title", "kind": "text", "as": "h1", "text": "Field methods" },
+      {
+        "id": "methods-list",
+        "kind": "collection",
+        "card": "compact-link",
+        "linkCard": true,
+        "source": { "limit": 6, "contentType": "guide", "sort": "newest", "groupBy": "year", "paginate": true }
+      }
+    ]
+  }
+}
+```
+
+You can add up to 12 pages, with up to eight collections per page. Keep block IDs unique across the entire design. Published pages appear in the sitemap when indexing is enabled.

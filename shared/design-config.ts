@@ -1,3 +1,4 @@
+import { studioSchema } from "./design-studio";
 import { heroVideoSchema } from "./template-sections";
 import { tableOfContentsDesignSchema } from "./table-of-contents";
 import { z } from "zod";
@@ -10,7 +11,7 @@ import { createGroupedDesignSchema, groupDesign, ungroupDesign } from "./design-
 
 const color = z.string().regex(/^#[a-fA-F0-9]{6}$/, "Use a six-digit hex color.");
 const image = z.string().max(2048).refine((value) => {
-  if (value === "" || /^\/api\/public\/logos\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(value)) return true;
+  if (value === "" || /^\/api\/public\/(?:logos|design-assets)\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(value)) return true;
   try { return ["http:", "https:"].includes(new URL(value).protocol); }
   catch { return false; }
 }, "Use an HTTP(S) image URL or an uploaded logo path.");
@@ -32,6 +33,7 @@ export const contentDesignSchema = z.strictObject({
 
 // Keep the editable design contract aligned with the settings API's validation.
 export const designSchema = z.strictObject({
+  studio: studioSchema.optional(),
   publicationType: z.enum(["blog", "article", "research"]),
   footerTitle: z.string().trim().max(150),
   showFooterTitle: z.boolean(),

@@ -41,7 +41,7 @@ test("design resource matches editor validation and its examples are supported",
   const { designSchema } = await import("../shared/design-config");
   const { homepageSectionsSchema } = await import("../shared/template-sections");
   const catalog = JSON.parse(await readFile(new URL("design.json", reference), "utf8"));
-  assert.deepEqual(catalog.schema, z.toJSONSchema(designSchema, { io: "input" }));
+  assert.deepEqual(catalog.schema, z.toJSONSchema(designSchema, { io: "input", reused: "ref" }));
   assert.ok(designSchema.safeParse(catalog.defaults).success);
   const guide = await readFile(new URL("design.md", reference), "utf8");
   const tree = unified().use(remarkParse).parse(guide);
@@ -52,6 +52,11 @@ test("design resource matches editor validation and its examples are supported",
     if (Array.isArray(value)) {
       assert.ok(homepageSectionsSchema.safeParse(value).success);
       sections++;
+    } else if (value.version === 1) {
+      assert.ok(designSchema.safeParse({ ...catalog.defaults, studio: value }).success);
+    } else if (Array.isArray(value.steps)) {
+      assert.ok(value.steps.length > 0 && value.steps.length <= 16);
+      for (const step of value.steps) assert.ok(step.action && (step.nodeId || step.selector));
     } else {
       const patch = value.input.changes;
       assert.ok(designSchema.safeParse({ ...catalog.defaults, homepage: { ...catalog.defaults.homepage, ...patch.homepage } }).success);

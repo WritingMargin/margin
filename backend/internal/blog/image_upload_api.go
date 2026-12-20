@@ -15,7 +15,7 @@ const maxArticleImageBytes = 10 << 20
 
 // Large JSON uploads are decoded only after authorization, unlike small API bodies.
 func isJSONMediaUpload(r *http.Request) bool {
-	return r.Method == "POST" && (r.URL.Path == "/api/media/images" || r.URL.Path == "/api/media/videos" || r.URL.Path == "/api/media/audio")
+	return r.Method == "POST" && (r.URL.Path == "/api/settings/design/assets" || r.URL.Path == "/api/settings/design/import" || r.URL.Path == "/api/media/images" || r.URL.Path == "/api/media/videos" || r.URL.Path == "/api/media/audio")
 }
 
 // @Summary Upload an article image using JSON

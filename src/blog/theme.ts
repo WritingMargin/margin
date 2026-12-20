@@ -14,7 +14,7 @@ export const date = (value: string) =>
   });
 export function safeLogoUrl(value: string): string | undefined {
   if (
-    /^\/api\/public\/logos\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(
+    /^\/api\/public\/(?:logos|design-assets)\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(
       value,
     )
   )

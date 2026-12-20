@@ -45,9 +45,9 @@ export default function HomepageControls({ state }: Props) {
         <p>A place for every published {words.singular}.</p>
       </div>
       <CustomizeTabs layout={<>
-        <TemplateSectionLayout design={local.homepage} onChange={home} />
         <HomepageLayout design={local.homepage} onChange={home} />
         <ContentWidth width={local.homepage.width} onChange={home} />
+        <TemplateSectionLayout design={local.homepage} onChange={home} />
         <HomePresentationControls design={local.homepage} onChange={home} />
         <Toggle label="Welcome section" description="Introduce your publication." value={local.homepage.showHero} onChange={showHero => home({ showHero })} />
         <div className="control-divider" />

@@ -95,14 +95,15 @@ func (d *Database) initialize() error {
 	if err := tx.Commit(); err != nil {
 		return err
 	}
-	if err := d.migrateOAuthMembers(); err != nil {
-		return err
-	}
-	if err := d.migrateAnalyticsVisitorIPs(); err != nil {
-		return err
-	}
-	if err := d.migrateReaderNotesOwnership(); err != nil {
-		return err
+	for _, migrate := range []func() error{
+		d.migrateDesignVersion,
+		d.migrateOAuthMembers,
+		d.migrateAnalyticsVisitorIPs,
+		d.migrateReaderNotesOwnership,
+	} {
+		if err := migrate(); err != nil {
+			return err
+		}
 	}
 	if err := d.migrateWritingChatSessionReferences(context.Background()); err != nil {
 		return err
@@ -165,7 +166,7 @@ CREATE INDEX reader_notes_owner_idx ON reader_notes(email,post_id);`)
 }
 
 func sqliteSchema(statement string) string {
-	r := strings.NewReplacer("JSONB", "TEXT", "TIMESTAMPTZ", "TEXT", "NOW()", "(strftime('%Y-%m-%dT%H:%M:%fZ','now'))")
+	r := strings.NewReplacer("BIGSERIAL PRIMARY KEY", "INTEGER PRIMARY KEY AUTOINCREMENT", "JSONB", "TEXT", "TIMESTAMPTZ", "TEXT", "NOW()", "(strftime('%Y-%m-%dT%H:%M:%fZ','now'))")
 	return r.Replace(statement)
 }
 func (d *Database) configureSQLite() error {

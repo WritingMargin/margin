@@ -8,8 +8,12 @@ type HomepageDesign,
 type Theme,
 } from "../../shared/types";
 import type { DesignSection } from "../admin-route";
-import { api,json } from "../api";
+import { api } from "../api";
+import { designChanges } from "../../shared/design-portable";
+import { designRequest, type DesignSnapshot, type Preview } from "./design-api";
 import "../blog-design.css";
+import { useMediaQuery } from "../useMediaQuery";
+import type { PreviewDevice } from "../components/PreviewDevices";
 import { useDesignConfig } from "./useDesignConfig";
 
 export function useDesigner({
@@ -29,8 +33,13 @@ export function useDesigner({
 }) {
   const previewContent = usePublicationPreview();
   const [local, setLocal] = useState(theme);
-  const [saved, setSaved] = useState(() => JSON.stringify(theme));
-  const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
+  const [base, setBase] = useState<DesignSnapshot | null>(null);
+  const [attempt, retry] = useState(0);
+  const [previews, setPreviews] = useState<Record<string, Preview | undefined>>({});
+  const [dialog, setDialog] = useState<"review" | "history" | null>(null);
+  const narrow = useMediaQuery("(max-width: 920px)");
+  const [device, setDevice] = useState<PreviewDevice>("desktop");
+  useEffect(() => setDevice(narrow ? "mobile" : "desktop"), [narrow]);
   const [saving, setSaving] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
@@ -39,7 +48,26 @@ export function useDesigner({
   );
   const [error, setError] = useState("");
   const config = useDesignConfig(local, setLocal);
-  const changed = JSON.stringify(local) !== saved || config.pending;
+  const changes = base ? designChanges(base.design, local) : {};
+  const changed = Object.keys(changes).length > 0 || config.pending;
+  useEffect(() => {
+    const controller = new AbortController();
+    setError("");
+    designRequest<DesignSnapshot>("", undefined, "GET", controller.signal).then(snapshot => {
+      if (controller.signal.aborted) return;
+      setBase(snapshot);
+      setLocal(snapshot.design);
+      setLogoSource(/^https?:/.test(snapshot.design.logo) ? "url" : "upload");
+    }).catch(error => { if (!controller.signal.aborted) setError(error.message); });
+    return () => controller.abort();
+  }, [attempt]);
+  const reload = () => {
+    if (changed && !window.confirm("Discard unsaved edits and load the current published design?")) return;
+    config.discard();
+    setDialog(null);
+    setBase(null);
+    retry(value => value + 1);
+  };
   useEffect(() => {
     onDirtyChange(changed);
     return () => onDirtyChange(false);
@@ -53,19 +81,20 @@ export function useDesigner({
   };
   const comments = (t: Partial<CommentsDesign>) =>
     setLocal((prev) => ({ ...prev, comments: { ...prev.comments, ...t } }));
+  const acceptPublished = (result: DesignSnapshot, snapshot?: Theme) => {
+    setTheme(result.design);
+    setBase(result);
+    setLocal(current => !snapshot || current === snapshot ? result.design : current);
+    setDialog(null);
+    setError("");
+  };
   const saveDesign = async () => {
-    if (config.pending) return;
+    if (!base || config.pending) return;
     setSaving(true);
     setError("");
-    const snapshot = local;
     try {
-      const t = await api<Theme>("/settings", json("PUT", snapshot));
-      setTheme(t);
-      setSaved(JSON.stringify(t));
-      setLocal((current) => (current === snapshot ? t : current));
-      notify(
-        "Design saved. Your publication is up to date.",
-      );
+      acceptPublished(await designRequest<DesignSnapshot>("", { revision: base.revision, changes }, "PUT"), local);
+      notify("Design saved. Your publication is up to date.");
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -141,8 +170,9 @@ export function useDesigner({
     setSection,
     local,
     setLocal,
-    saved,
-    setSaved,
+    base, changes, reload, acceptPublished,
+    dialog, setDialog, previews, setPreviews,
+    busy: saving || uploadingLogo || uploadingVideo || config.pending,
     device,
     setDevice,
     saving,

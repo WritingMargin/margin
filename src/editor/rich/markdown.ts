@@ -4,6 +4,7 @@ import remarkGfm from "remark-gfm";
 import type { JSONContent } from "@tiptap/core";
 import { componentBlocks } from "./markdown-components";
 import { codeFence as codeSpan, escapeText, linkTail } from "./escape";
+import { expandCitations } from "../../../shared/citations";
 
 /**
  * Markdown ↔ Tiptap boundary for the rich writer.
@@ -93,6 +94,10 @@ export function importMarginMarkdownWithSources(source: string): ImportedMarkdow
         to: base + child.position!.end.offset!,
       });
       try {
+        // Inline citation markers must reach the reader unchanged. The rich
+        // schema has no citation mark, so retain this block in Code mode rather
+        // than escaping its tags or auto-linking URLs inside their attributes.
+        if (expandCitations(original) !== original) throw new Unsupported("citation");
         content.push(blockNode(child));
         sources.push(original);
       } catch (error) {
@@ -138,6 +143,7 @@ const fallbackLabels: Record<string, string> = {
   footnoteDefinition: "Footnote",
   footnoteReference: "Footnote",
   taskList: "Task list",
+  citation: "Citation",
 };
 
 function fallbackLabel(nodeType: string) {

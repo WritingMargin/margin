@@ -1,6 +1,8 @@
 import { themeForContentType } from "../../shared/content-types";
 import { useEffect, useRef, useState } from "react";
-import { X, Monitor, Smartphone } from "lucide-react";
+import { X } from "lucide-react";
+import PreviewDevices from "../components/PreviewDevices";
+import { Button, IconButton } from "../components/Button";
 import { BlogFrame, BlogHomepage, BlogArticle } from "../PublicBlog";
 import { applySectionPreset, type DesignSurface, type PageTemplate } from "../../shared/design-presets";
 import type { Theme } from "../../shared/types";
@@ -36,12 +38,9 @@ export function FullDesignPreview({ theme, section, content, title = "Publicatio
   }, []);
   return <dialog className="template-preview-dialog" ref={dialog} aria-label={title} onClose={onClose}>
     <header><div><strong>{title}</strong><span>Your published content · unsaved design preview</span></div>
-      <div className="template-preview-devices" role="group" aria-label="Preview screen size">
-        <button type="button" aria-label="Desktop preview" aria-pressed={!mobile} onClick={() => setMobile(false)}><Monitor size={17} /></button>
-        <button type="button" aria-label="Mobile preview" aria-pressed={mobile} onClick={() => setMobile(true)}><Smartphone size={17} /></button>
-      </div>
-      {onUse && <button type="button" className="button primary" onClick={onUse}>Use & customize</button>}
-      <button type="button" className="template-preview-close" aria-label="Close preview" onClick={onClose}><X size={21} /></button>
+      <PreviewDevices value={mobile ? "mobile" : "desktop"} onChange={value => setMobile(value === "mobile")} />
+      {onUse && <Button variant="primary" onClick={onUse}>Use & customize</Button>}
+      <IconButton className="template-preview-close" label="Close preview" onClick={onClose}><X size={21} /></IconButton>
     </header>
     <div className="publication-preview-tools">
       <nav aria-label="Preview page">

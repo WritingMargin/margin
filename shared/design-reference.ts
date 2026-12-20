@@ -18,6 +18,7 @@ const appearance: Notes<SectionAppearance> = {
   accent: "Section accent color. Omit to inherit the publication accent color.",
 };
 const publication: Notes<Omit<Theme, "homepage" | "article" | "guide" | "comments">> = {
+  studio: "Optional page layouts, shared styles and cards. Use Layout to edit blocks or omit a surface to use its template.",
   publicationType: "Changes publication wording: posts, articles, or papers.",
   name: "Publication name used in navigation and branding.",
   description: "Description of your publication.",

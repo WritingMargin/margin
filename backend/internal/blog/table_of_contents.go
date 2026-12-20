@@ -22,6 +22,10 @@ func sectionedArticle(source, canonical string, styled bool, placement string, d
 }
 
 func articleContents(body, placement string, design Row, permalinkBase string) string {
+	return layoutArticleContents(body, placement, design, permalinkBase, false)
+}
+
+func layoutArticleContents(body, placement string, design Row, permalinkBase string, disclosure bool) string {
 	if !strings.Contains(body, "data-margin-heading") {
 		return body
 	}
@@ -47,7 +51,17 @@ func articleContents(body, placement string, design Row, permalinkBase string) s
 	}
 	layout := contentsElement("div", "article-toc-layout article-toc-"+placement)
 	setHTMLAttribute(layout, "style", contentsDesignStyle(design))
-	layout.AppendChild(contentsNavigation(included, design))
+	nav := contentsNavigation(included, design)
+	if disclosure {
+		details := contentsElement("details", "studio-contents")
+		setHTMLAttribute(details, "open", "")
+		summary := contentsElement("summary", "")
+		summary.AppendChild(&html.Node{Type: html.TextNode, Data: "Contents"})
+		details.AppendChild(summary)
+		details.AppendChild(nav)
+		nav = details
+	}
+	layout.AppendChild(nav)
 	setHTMLAttribute(root, "class", "article-prose")
 	layout.AppendChild(root)
 	must(html.Render(&output, layout))

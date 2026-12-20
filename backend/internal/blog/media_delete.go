@@ -58,7 +58,8 @@ func (a *App) libraryImage(ctx context.Context, id string) (string, string, Row)
 // if any object cannot be checked. DB.Must materializes and closes its SQL rows
 // before the object-storage reads start.
 func (a *App) imageInUse(ctx context.Context, address string) bool {
-	if strings.Contains(encode(a.settings(ctx)), address) {
+	theme := a.liveDesign(ctx).theme
+	if strings.Contains(encode(theme), address) || (futureStudio(theme) && strings.Contains(encode(a.compatibleDesign(ctx, theme)), address)) {
 		return true
 	}
 	for _, row := range a.DB.Must(ctx, "SELECT cover,seo,content_key FROM posts ORDER BY id") {

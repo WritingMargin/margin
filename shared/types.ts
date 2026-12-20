@@ -120,6 +120,7 @@ export interface CommentsDesign {
 }
 
 export interface Theme {
+  studio?: import("./design-studio").Studio;
   publicationType: PublicationType;
   footerTitle: string;
   showFooterTitle: boolean;

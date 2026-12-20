@@ -44,9 +44,6 @@
 .template-preview-dialog > header > div:first-child { flex: 1; }
 .template-preview-dialog header strong { display: block; font-size: 16px; margin-bottom: 4px; }
 .template-preview-dialog header span { color: #7b846f; font-size: 11px; }
-.template-preview-devices { display: flex; gap: 3px; padding: 3px; border-radius: 6px; background: #edf0e8; }
-.template-preview-devices button { display: grid; place-items: center; width: 38px; height: 34px; color: #7b846f; border-radius: 4px; }
-.template-preview-devices button[aria-pressed=true] { background: #fff; color: #35452e; box-shadow: 0 1px 4px #35452e15; }
 .template-preview-close { padding: 8px; display: grid; place-items: center; }
 .template-preview-canvas { overflow: auto; flex: 1; min-height: 0; padding: 24px; }
 .template-preview-page { max-width: 1200px; margin: auto; box-shadow: 0 5px 30px #18201515; }

@@ -3,7 +3,7 @@ import { parseDesignConfig, serializeDesignConfig } from "../../shared/design-co
 import type { Theme } from "../../shared/types";
 
 export function useDesignConfig(local: Theme, setLocal: (theme: Theme) => void) {
-  const [mode, setMode] = useState<"templates" | "controls" | "json">("templates");
+  const [mode, setMode] = useState<"templates" | "controls" | "layout" | "json">("layout");
   const [draft, setDraft] = useState<string | null>(null);
   const serialized = serializeDesignConfig(local);
   const text = draft ?? serialized;

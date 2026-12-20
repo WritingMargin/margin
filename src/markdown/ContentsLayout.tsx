@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ComponentProps } from "react";
+import { Children, isValidElement, useEffect, useRef, type ComponentProps } from "react";
 
 export function activeContentsSection(sections: { id: string; top: number }[], line: number, atEnd = false) {
   if (!sections.length) return "";
@@ -48,5 +48,14 @@ export default function ContentsLayout({ children, ...props }: ComponentProps<"d
       window.removeEventListener("hashchange", schedule);
     };
   }, [children]);
-  return <div {...props} ref={root}>{children}</div>;
+  const studio = typeof document !== "undefined" && document.getElementById("public-root")?.hasAttribute("data-studio");
+  return <div {...props} ref={root}>{studio ? Children.map(children, child =>
+    isValidElement(child) && child.type === "nav"
+      ? <details className="studio-contents" open ref={initialContentsState}><summary>Contents</summary>{child}</details>
+      : child
+  ) : children}</div>;
+}
+
+function initialContentsState(details: HTMLDetailsElement | null) {
+  if (details && window.matchMedia("(max-width: 700px)").matches) details.open = false;
 }

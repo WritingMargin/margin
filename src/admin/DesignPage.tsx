@@ -23,6 +23,7 @@ export default function DesignPage({
       notify={state.notify}
       section={state.route.section || "homepage"}
       setSection={(section) => state.navigate({ view: "designer", section })}
+      onExit={() => state.navigate({ view: "posts" })}
       onDirtyChange={state.setDesignDirty}
     />
   );

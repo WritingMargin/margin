@@ -22,6 +22,9 @@ type errorPage struct {
 }
 
 func (a *App) publicError(w http.ResponseWriter, r *http.Request, status int) {
+	if status == http.StatusNotFound && a.studioMissingPage(w, r) {
+		return
+	}
 	page := errorPage{
 		Title: http.StatusText(status), Heading: "We’ll be right back.",
 		Message: "This page is taking a moment. Please try again shortly.",

@@ -20,8 +20,17 @@ export async function persistEditablePost(post: Post, publish: boolean, baseline
   // Explicit visibility changes retain the existing archive/restore semantics.
   if (post.status === "archived" || (baseline && post.status !== baseline.status && !baseline.baseRevision))
     return api<Post>(path, json("PUT", { ...input, status: publish ? "published" : post.status }));
+  if (canPublishSavedDraft(post, publish, baseline)) return publishSavedDraft(path, post);
   const saved = await api<Post>(`${path}/draft`, json("PUT", { ...input, status: "draft" }));
   return publish ? publishSavedDraft(path, saved) : saved;
+}
+function canPublishSavedDraft(post: Post, publish: boolean, baseline: Post | null): boolean {
+  // A redundant save creates a new revision and invalidates peer approval.
+  // Compare the complete saved state, including nested SEO and recommendations:
+  // uncertainty must save first, while publish still checks the revision server-side.
+  return Boolean(publish && baseline && post.status === "draft" && post.id && post.revision &&
+    post.id === baseline.id && post.revision === baseline.revision &&
+    JSON.stringify(post) === JSON.stringify(baseline));
 }
 async function publishSavedDraft(path: string, saved: Post): Promise<Post> {
   try { return await api<Post>(`${path}/draft/publish`, json("POST", { revision: saved.revision })); }

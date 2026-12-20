@@ -106,3 +106,23 @@ test("an external content replacement is one undoable step", () => {
   }
   assert.equal(serializeDoc(state.doc).markdown, article);
 });
+
+test("terminal component whitespace survives external formatting, Undo and Redo with a caret paragraph", () => {
+  const original = 'An *unchanged* opening.\n\n[Image src="https://example.test/photo.png"]\n\n';
+  const withCaret = (source: string) => {
+    const imported = importMarginMarkdownWithSources(source);
+    const doc = schema.nodeFromJSON({ type: "doc", content: [...(imported.doc.content ?? []), { type: "paragraph" }] });
+    rememberSources(doc, imported);
+    return doc;
+  };
+  let state = EditorState.create({ doc: withCaret(original), plugins: [history()] });
+  assert.equal(serializeDoc(state.doc).markdown, original);
+  const updated = original.replace("An *unchanged* opening.", "A **formatted** opening.");
+  const replacement = withCaret(updated);
+  state = state.apply(state.tr.replaceWith(0, state.doc.content.size, replacement.content));
+  assert.equal(serializeDoc(state.doc).markdown, updated);
+  assert.ok(undo(state, transaction => { state = state.apply(transaction); }));
+  assert.equal(serializeDoc(state.doc).markdown, original);
+  assert.ok(redo(state, transaction => { state = state.apply(transaction); }));
+  assert.equal(serializeDoc(state.doc).markdown, updated);
+});

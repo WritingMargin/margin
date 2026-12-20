@@ -62,6 +62,7 @@ type Load = { trailing: string | null };
 type Origin = {
   load: Load;
   index: number;
+  node: PMNode;
   source: string | null;
   gapBefore: string | null;
 };
@@ -69,14 +70,15 @@ type Origin = {
 const origins = new WeakMap<PMNode, Origin>();
 
 /** Origins of the most recent load, by top-level child index. Undoing a step
- *  rebuilds its nodes without identity; a rebuilt block whose content still
- *  lines up with its loaded source (verified in keepOriginal) keeps that
- *  source, so undo never drifts alternate Markdown syntax. */
+ *  rebuilds its nodes without identity; a rebuilt block with the same content,
+ *  marks and attributes can retain its source when its text positions still
+ *  line up, so undo never drifts alternate Markdown syntax. */
 let loadedByIndex: Origin[] = [];
 
 export function rememberSources(doc: PMNode, imported: ImportedMarkdown) {
   const content: JSONContent[] = imported.doc.content ?? [];
-  if (doc.childCount !== content.length) return;
+  loadedByIndex = [];
+  if (!onlyTrailingCaretParagraphs(doc, content.length)) return;
   const load: Load = { trailing: imported.trailing };
   const byIndex: Origin[] = [];
   doc.forEach((node, _offset, index) => {
@@ -84,6 +86,7 @@ export function rememberSources(doc: PMNode, imported: ImportedMarkdown) {
     const origin: Origin = {
       load,
       index,
+      node,
       source: imported.sources[index] ?? null,
       gapBefore: imported.gaps[index] ?? null,
     };
@@ -91,6 +94,16 @@ export function rememberSources(doc: PMNode, imported: ImportedMarkdown) {
     byIndex[index] = origin;
   });
   loadedByIndex = byIndex;
+}
+
+/** StarterKit may append empty caret paragraphs before source memory is set. */
+function onlyTrailingCaretParagraphs(doc: PMNode, importedCount: number) {
+  if (doc.childCount < importedCount) return false;
+  for (let index = importedCount; index < doc.childCount; index++) {
+    const node = doc.child(index);
+    if (node.type.name !== "paragraph" || node.content.size !== 0) return false;
+  }
+  return true;
 }
 
 /** Blank-line-only text that can safely separate two blocks again. */
@@ -152,11 +165,10 @@ export function serializeDoc(doc: PMNode): Serialized {
     first = false;
     // Untouched blocks keep their original Markdown; edited ones are written
     // fresh. An undone step rebuilds its nodes without identity, so a rebuilt
-    // block falls back to the same-index origin. keepOriginal still verifies
-    // the content lines up before reusing that source, so a real edit to the
-    // block never picks up a stale one.
+    // block falls back to the same-index origin. Node equality includes mark
+    // attributes, and keepOriginal verifies text positions before source reuse.
     const saved = origin ?? loadedByIndex[index];
-    const kept = saved?.source != null && keepOriginal(acc, node, offset, saved.source);
+    const kept = saved?.source != null && node.eq(saved.node) && keepOriginal(acc, node, offset, saved.source);
     if (!kept) block(node, offset, acc);
     previous = origin;
   });

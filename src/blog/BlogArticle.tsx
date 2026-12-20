@@ -87,7 +87,7 @@ function ReadingViewDisclosure({ post }: { post: Post }) {
   return <p className="simplified-disclosure">AI-generated simplified version{post.simplifiedReviewed ? " · Reviewed by the writer" : ""}. <a href={standard}>Read the full article</a>.</p>;
 }
 
-function ArticleContent({ post, theme, floatingChecklists, saveGuideProgress }: { post: Post; theme: Theme; floatingChecklists: boolean; saveGuideProgress: boolean }) {
+export function ArticleContent({ post, theme, floatingChecklists, saveGuideProgress }: { post: Post; theme: Theme; floatingChecklists: boolean; saveGuideProgress: boolean }) {
   if (post.simplified) return <SimplifiedContent content={post.content || ""} />;
   const content = <Markdown key={post.id} floatingChecklists={floatingChecklists} content={post.content || ""} tableOfContents={post.tableOfContents} contentsDesign={theme.article.tableOfContents} />;
   if (post.status !== "published") return content;

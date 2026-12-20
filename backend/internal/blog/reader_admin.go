@@ -54,18 +54,22 @@ func (a *App) saveReaderPreferences(w http.ResponseWriter, r *http.Request) {
 	}
 	newsletter["enabled"] = input["newsletter"]
 	interactions := validInteractions(Row{"enabled": false, "questions": input["questions"], "notes": input["notes"], "editPolicy": input["editPolicy"]})
+	base := a.liveDesign(r.Context())
+	theme := copyDesign(base.theme)
+	comments := object(theme["comments"])
+	comments["visible"], comments["enabled"] = input.str("comments") != "hidden", input.str("comments") == "open"
+	author := a.revisionAuthor(r)
 	tx, err := a.DB.SQL.BeginTx(r.Context(), nil)
 	must(err)
 	defer tx.Rollback()
+	if _, ok := a.writeDesignTx(r.Context(), tx, base, theme, author, "readers"); !ok {
+		must(tx.Rollback())
+		a.designConflict(w, r, base.revision)
+		return
+	}
 	a.execInteraction(r.Context(), tx, "INSERT INTO site_settings(name,configuration) VALUES('comment-policy',$1) ON CONFLICT(name) DO UPDATE SET configuration=EXCLUDED.configuration", encode(policy))
-	a.execInteraction(r.Context(), tx, "INSERT INTO settings(id,theme) VALUES(1,$1) ON CONFLICT(id) DO NOTHING", encode(defaultTheme()))
 	a.execInteraction(r.Context(), tx, "INSERT INTO site_settings(name,configuration) VALUES('interactions',$1) ON CONFLICT(name) DO UPDATE SET configuration=EXCLUDED.configuration", encode(interactions))
 	a.execInteraction(r.Context(), tx, "INSERT INTO newsletter_settings(id,configuration) VALUES(1,$1) ON CONFLICT(id) DO UPDATE SET configuration=EXCLUDED.configuration", encode(newsletter))
-	query := "UPDATE settings SET theme=jsonb_set(jsonb_set(theme,'{comments,visible}',$1::jsonb),'{comments,enabled}',$2::jsonb) WHERE id=1"
-	if a.DB.Kind == "sqlite" {
-		query = "UPDATE settings SET theme=json_set(theme,'$.comments.visible',json($1),'$.comments.enabled',json($2)) WHERE id=1"
-	}
-	a.execInteraction(r.Context(), tx, query, encode(input.str("comments") != "hidden"), encode(input.str("comments") == "open"))
 	must(tx.Commit())
 	for key, value := range policy {
 		input[key] = value

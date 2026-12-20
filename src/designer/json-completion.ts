@@ -23,6 +23,7 @@ function fieldInfo(path: string, schema: Schema) {
   return { description, info: `${description}\n${values}`, detail: values };
 }
 function seedValue(path: string, schema: Schema): unknown {
+  if (path === "studio") return { version: 1 };
   const initial = fields.get(path)?.initial;
   if (initial !== undefined) return initial;
   const group = readDesignPath(groupedDefaults, path.split("."));

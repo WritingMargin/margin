@@ -1,0 +1,4 @@
+{
+  "opening": ["cover", "date", "readTime", "heading", "tags", "byline", "reviewer", "deck"],
+  "tools": ["share", "downloads"]
+}

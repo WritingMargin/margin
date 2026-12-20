@@ -48,7 +48,12 @@ function parentSchema(state: EditorState, node: JSONNode): Schema | undefined {
   if (parent.name === "Array") return schemaForNode(state, parent)?.items;
 }
 export function schemaForNode(state: EditorState, node: JSONNode): Schema | undefined {
-  const schema = parentSchema(state, node);
+  let schema = parentSchema(state, node);
+  const reference = (schema as { $ref?: string } | undefined)?.$ref;
+  if (reference?.startsWith("#/$defs/")) {
+    const root = designReferenceSchema as { $defs?: Record<string, Schema> };
+    schema = root.$defs?.[reference.slice(8)];
+  }
   return schema && node.name === "Object" ? resolveObject(schema, state, node) : schema;
 }
 export function valueChoices(schema: Schema): unknown[] {
@@ -63,7 +68,7 @@ export function schemaDescription(schema: Schema): string {
   if (choices.length) return choices.map(value => JSON.stringify(value)).join(" · ");
   if (schema.anyOf) return "Text or a {bind, fallback} object";
   if (schema.type === "object") return "Settings object";
-  if (schema.type === "array") return "Ordered components · 1–3 · keep one post-feed";
+  if (schema.type === "array") return "Ordered list";
   if (schema.pattern && schema.pattern !== "^#[a-fA-F0-9]{6}$") return "ID · lowercase letter, then letters, digits, or hyphens · 1–64 characters";
   return describeDesignValue(schema);
 }

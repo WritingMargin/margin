@@ -9,6 +9,7 @@ const appearance = {
   width: "width", spacing: "spacing", border: { style: "border", radius: "radius" },
 } as const;
 export const designGroups = {
+  studio: "studio",
   publication: { type: "publicationType", name: "name", description: "description", logo: "logo" },
   style: { colors: { accent: "accent", background: "background", text: "text" }, media: { imageBorder: "imageBorder", videoBorder: "videoBorder" } },
   footer: { title: "footerTitle", logo: "showFooterLogo", description: "footerDescription", links: "footerLinks", style: { layout: "footerLayout", background: "footerBackground", text: "footerText", font: "footerFont" } },

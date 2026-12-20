@@ -5,7 +5,6 @@ import { mkdtemp } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { createHash } from "node:crypto";
 
 export const legacyBrief = "How should I investigate this unsaved draft?";
 export const legacyQuestion = "What does `sample_size` tell us?";
@@ -92,7 +91,7 @@ function objectStore() {
   });
 }
 
-export async function startPeerReviewFixture() {
+export async function startPeerReviewFixture({ embedded = false, mount = "" } = {}) {
   const dir = await mkdtemp(path.join(tmpdir(), "margin-peer-browser-"));
   const s3 = objectStore();
   const mailbox = [];
@@ -102,32 +101,27 @@ export async function startPeerReviewFixture() {
     const body = bytes.length ? JSON.parse(bytes) : {};
     let result;
     switch (req.url) {
-      case "/v1/newsletter/peer-review":
+      case "/v1/newsletter/status":
+        result = {
+          ready: true,
+          defaultSenderEmail: "publication@fixture.example.test",
+          effectiveSenderEmail: "publication@fixture.example.test",
+          domain: null,
+        };
+        break;
+      case "/v1/newsletter/reader-sign-in":
         mailbox.push(body);
         result = { accepted: true };
         break;
-      case "/v1/reader-auth/providers":
-        result = { providers: ["google"] };
+      case "/v1/newsletter/team-invitation":
+        assert.equal(body.publicUrl, base);
+        assert.equal(body.role, "peer_reviewer");
+        assert.match(body.invitationToken, /^[a-f0-9]{64}$/);
+        mailbox.push(body);
+        result = { accepted: true };
         break;
-      case "/v1/reader-auth/start":
-        assert.equal(body.provider, "google");
-        result = {
-          url:
-            "https://accounts.google.com/fixture?state=" +
-            encodeURIComponent(body.state),
-        };
-        break;
-      case "/v1/reader-auth/exchange": {
-        const wrong = body.code === "wrong";
-        result = {
-          provider: "google",
-          name: wrong ? "Other reviewer" : "Dr. Rivera",
-          email: wrong ? "another@example.test" : "peer@example.test",
-          identity: createHash("sha256").update(body.code).digest("hex"),
-        };
-        break;
-      }
       case "/v1/generations/writing":
+      case "/v1/generations/writing/stream":
         if (body.schemaName === "content_formatting") {
           const [{ line }] = body.input.candidates;
           result = { plan: { changes: [{ line, style: "bold" }] } };
@@ -222,8 +216,13 @@ export async function startPeerReviewFixture() {
           },
         };
     }
-    res.setHeader("Content-Type", "application/json");
-    res.end(JSON.stringify(result));
+    if (req.url === "/v1/generations/writing/stream") {
+      res.setHeader("Content-Type", "text/event-stream");
+      res.end(`event: complete\ndata: ${JSON.stringify(result)}\n\n`);
+    } else {
+      res.setHeader("Content-Type", "application/json");
+      res.end(JSON.stringify(result));
+    }
   });
   const centralURL = await listen(central);
   const storageURL = await listen(s3);
@@ -235,9 +234,10 @@ export async function startPeerReviewFixture() {
   );
   const web = path.resolve(process.env.MARGIN_BROWSER_WEB || "dist/client");
   const env = {
-    PATH: process.env.PATH,
+    PATH: embedded ? dir : process.env.PATH,
+    MARGIN_DESIGN_BROWSER: process.env.CHROMIUM_EXECUTABLE,
     MARGIN_ENV: "test",
-    PUBLIC_URL: base,
+    PUBLIC_URL: base + mount,
     SQLITE_PATH: path.join(dir, "margin.db"),
     SETUP_TOKEN: "local-review-fixture",
     AI_SERVICE_URL: centralURL,
@@ -258,8 +258,7 @@ export async function startPeerReviewFixture() {
       "127.0.0.1",
       "--port",
       new URL(base).port,
-      "--web-dir",
-      web,
+      ...(embedded ? [] : ["--web-dir", web]),
     ],
     { env, cwd: dir },
   );
@@ -295,7 +294,7 @@ export async function startPeerReviewFixture() {
     throw e;
   }
   return {
-    base,
+    base: base + mount,
     dir,
     mailbox,
     researchInputs,

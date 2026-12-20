@@ -1,22 +1,23 @@
 package blog
 
 import (
-	"context"
 	"net/http"
 )
 
 func (a *App) designRoutes() {
+	a.mux.HandleFunc("POST /api/settings/design/import", a.importDesignTheme)
+	a.mux.HandleFunc("POST /api/settings/design/export", a.exportDesignTheme)
+	a.mux.HandleFunc("POST /api/settings/design/assets", a.uploadDesignAsset)
+	a.mux.HandleFunc("GET /api/settings/design/assets", a.listDesignAssets)
+	a.mux.HandleFunc("GET /api/settings/design/history", a.readDesignHistory)
+	a.mux.HandleFunc("POST /api/settings/design/prepare", a.prepareDesign)
+	a.mux.HandleFunc("POST /api/settings/design/publish", a.publishDesign)
+	a.mux.HandleFunc("POST /api/settings/design/restore", a.restoreDesign)
+	a.mux.HandleFunc("POST /api/settings/design/preview", a.createDesignPreview)
+	a.mux.HandleFunc("DELETE /api/settings/design/preview/{id}", a.revokeDesignPreview)
 	a.mux.HandleFunc("GET /api/settings/design", a.readBlogDesign)
 	a.mux.HandleFunc("PUT /api/settings/design", a.updateBlogDesign)
 	a.mux.HandleFunc("POST /api/settings/design/validate", a.validateBlogDesign)
-}
-
-func (a *App) currentBlogDesign(ctx context.Context) (Row, string) {
-	row := first(a.DB.Must(ctx, "SELECT theme, CAST(theme AS TEXT) AS raw FROM settings WHERE id=1"))
-	return parseTheme(row["theme"]), row.str("raw")
-}
-func blogDesignResult(theme Row, raw string) Row {
-	return Row{"revision": hash(raw), "design": theme}
 }
 
 // @Summary Read the blog design
@@ -30,8 +31,8 @@ func blogDesignResult(theme Row, raw string) Row {
 // @Failure 403 {object} APIError
 // @Router /api/settings/design [get]
 func (a *App) readBlogDesign(w http.ResponseWriter, r *http.Request) {
-	theme, raw := a.currentBlogDesign(r.Context())
-	send(w, 200, blogDesignResult(theme, raw))
+	base := a.liveDesign(r.Context())
+	send(w, 200, base.result())
 }
 
 // @Summary Update selected blog design fields
@@ -52,28 +53,12 @@ func (a *App) readBlogDesign(w http.ResponseWriter, r *http.Request) {
 func (a *App) updateBlogDesign(w http.ResponseWriter, r *http.Request) {
 	input := body(w, r)
 	strict(input, "revision", "changes")
-	if _, ok := input["revision"]; !ok {
-		coded(428, "Read the current design and supply its revision.", "REVISION_REQUIRED")
+	base, ok := a.expectedDesign(w, r, input)
+	if !ok {
+		return
 	}
-	revision := stringField(input, "revision", 1, 64, false)
-	theme, raw := a.currentBlogDesign(r.Context())
-	if revision != hash(raw) {
-		designConflict()
-	}
-	merged := validTheme(mergeDesignPatch(theme, objectField(input, "changes")))
-	var rows []Row
-	if raw == "" {
-		rows = a.DB.Must(r.Context(), "INSERT INTO settings(id,theme) VALUES(1,$1) ON CONFLICT(id) DO NOTHING RETURNING theme, CAST(theme AS TEXT) AS raw", encode(merged))
-	} else {
-		rows = a.DB.Must(r.Context(), "UPDATE settings SET theme=$1 WHERE id=1 AND CAST(theme AS TEXT)=$2 RETURNING theme, CAST(theme AS TEXT) AS raw", encode(merged), raw)
-	}
-	if len(rows) == 0 {
-		designConflict()
-	}
-	send(w, 200, blogDesignResult(merged, rows[0].str("raw")))
-}
-func designConflict() {
-	coded(409, "The blog design changed. Read it again and reconcile your changes.", "REVISION_CONFLICT")
+	merged := validTheme(mergeDesignPatch(copyDesign(base.theme), objectField(input, "changes")))
+	a.commitDesign(w, r, base, merged, "update")
 }
 
 // @Summary Validate blog design changes without saving
@@ -92,9 +77,10 @@ func designConflict() {
 func (a *App) validateBlogDesign(w http.ResponseWriter, r *http.Request) {
 	input := body(w, r)
 	strict(input, "changes")
-	theme, raw := a.currentBlogDesign(r.Context())
-	merged := validTheme(mergeDesignPatch(theme, objectField(input, "changes")))
-	send(w, 200, blogDesignResult(merged, raw))
+	base := a.liveDesign(r.Context())
+	base.theme = validTheme(mergeDesignPatch(base.theme, objectField(input, "changes")))
+	a.requireDesignAssets(r.Context(), base.theme)
+	send(w, 200, base.result())
 }
 
 // RFC 7396 object merge semantics. Validation below this layer rejects removal

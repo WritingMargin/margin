@@ -1,4 +1,5 @@
 import "../blog-design.css";
+import DesignAssetField from "./DesignAssetField";
 import { safeLogoUrl } from "../PublicBlog";
 import type { DesignerController } from "./useDesigner";
 type Props = {
@@ -70,6 +71,8 @@ export default function LogoControls({ state }: Props) {
           <small className="muted">PNG, JPEG, WebP, or GIF · up to 2 MB</small>
         </label>
       )}
+      <DesignAssetField label="Choose logo from library" kind="image" value={local.logo}
+        disabled={uploadingLogo} onChange={logo => update({ logo: logo ?? "" })} />
       {local.logo && (
         <div className="design-logo-preview">
           {safeLogoUrl(local.logo) ? (

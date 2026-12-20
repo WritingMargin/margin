@@ -1,6 +1,9 @@
 // Run against a fresh compiled server/web directory. Playwright and Chromium can
 // come from the test runner via PLAYWRIGHT_MODULE and CHROMIUM_EXECUTABLE.
 import assert from "node:assert/strict";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import ReactMarkdown from "react-markdown";
 import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import {
@@ -36,6 +39,13 @@ function button(page, name) {
     exact: true,
   });
 }
+async function choose(control, checked = true) {
+  // Styled controls keep the native input visually hidden; users click its label.
+  if ((await control.isChecked()) !== checked)
+    await control.locator("xpath=ancestor::label[1]").click();
+  assert.equal(await control.isChecked(), checked);
+}
+const writingPath = /\/api\/ai\/writing(?:\/stream)?$/;
 async function api(context, endpoint, method = "GET", data) {
   const result = await context.request.fetch(base + endpoint, {
     method,
@@ -165,9 +175,10 @@ async function assertComposerGrowth(assistant) {
   await send.hover();
   assert.equal(
     await send.locator("svg").evaluate((icon) => getComputedStyle(icon).stroke),
-    "rgb(255, 255, 255)",
-    "The send arrow should stay white on hover",
+    "rgb(52, 70, 46)",
+    "The send arrow should use the editor's contrasting hover ink",
   );
+  assert.equal(await send.evaluate(element => getComputedStyle(element).backgroundColor), "rgb(238, 241, 232)");
   await input.press("Shift+Enter");
   assert(
     (await height()) > empty,
@@ -210,7 +221,7 @@ async function generateInAssistant(page, text) {
       .count()) + 1;
   const done = page.waitForResponse(
     (r) =>
-      new URL(r.url()).pathname === "/api/ai/writing" &&
+      writingPath.test(new URL(r.url()).pathname) &&
       r.request().method() === "POST",
   );
   await button(assistant, "Send message").click();
@@ -296,13 +307,15 @@ async function assertContextBounds(page, assistant, dialog) {
     .waitFor();
 }
 async function testInlinePassageReview(page, assistant, editor) {
+  // The cited paragraph is edited through Code mode below. Review a rich prose
+  // range here, after formatting Undo has restored its original text.
+  const quote = "Field measurements";
   await editor.focus();
-  await editor.evaluate((el) => {
-    const quote = "study limitations",
-      start = el.value.indexOf(quote);
+  await editor.evaluate((el, quote) => {
+    const start = el.value.indexOf(quote);
     if (start < 0) throw Error("Fixture passage is missing");
     el.setSelectionRange(start, start + quote.length);
-  });
+  }, quote);
   await page.getByRole("button", { name: /^Review selection or / }).click();
   const review = assistant.getByRole("region", {
     name: "Editorial feedback",
@@ -310,7 +323,7 @@ async function testInlinePassageReview(page, assistant, editor) {
   });
   await review.waitFor();
   await contextDialog(page).waitFor({ state: "hidden" });
-  await review.getByText("study limitations", { exact: true }).waitFor();
+  await review.getByText(quote, { exact: true }).waitFor();
   await button(review, "Evidence").click();
   assert.match(
     await messageBox(assistant).inputValue(),
@@ -318,7 +331,7 @@ async function testInlinePassageReview(page, assistant, editor) {
   );
   await button(review, "Clear selection").click();
   await review
-    .getByText("study limitations", { exact: true })
+    .getByText(quote, { exact: true })
     .waitFor({ state: "hidden" });
 }
 async function testInitialChat(page, assistant) {
@@ -353,7 +366,7 @@ async function testInitialChat(page, assistant) {
   assert(
     await dialog.getByRole("radio", { name: "Ideas", exact: true }).isChecked(),
   );
-  await mode.check();
+  await choose(mode);
   const audience = dialog.getByRole("textbox", {
     name: "Audience",
     exact: true,
@@ -372,7 +385,7 @@ async function testInitialChat(page, assistant) {
   await showContext(assistant, true);
   assert(await mode.isChecked());
   assert.equal(await audience.inputValue(), "Methods reviewers");
-  await messageBox(assistant).click();
+  await messageBox(assistant).click({ position: { x: 10, y: 10 } });
   await dialog.waitFor({ state: "hidden" });
   await assistant
     .getByRole("button", { name: /^Context options:/, expanded: false })
@@ -394,7 +407,7 @@ async function testFailedChat(page, assistant, text) {
       json: { error: "Preview service temporarily unavailable." },
     });
   };
-  const path = "**/api/ai/writing";
+  const path = writingPath;
   await page.route(path, failed);
   await input.press("Shift+Enter");
   assert((await input.inputValue()).includes("\n"));
@@ -476,6 +489,20 @@ async function pageFrom(ctx) {
   lastPage = page;
   return page;
 }
+async function fillWriter(editor, markdown) {
+  // Writer's Pad now edits rich blocks. Paste the rendered document instead of
+  // typing Markdown syntax into the existing heading, then verify serialization.
+  const html = renderToStaticMarkup(createElement(ReactMarkdown, { children: markdown }));
+  await editor.focus();
+  await editor.press("ControlOrMeta+a");
+  await editor.evaluate((element, content) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text/plain", content.markdown);
+    clipboardData.setData("text/html", content.html);
+    element.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
+  }, { markdown, html });
+  assert.equal(await editor.evaluate(element => element.value), markdown);
+}
 const articleBody =
   "## Results\n\nField measurements were repeated on two days.\n\nThe sample was small. We report the observed values and discuss the study limitations.";
 const noteBody = "Private review: give the sample size.";
@@ -501,27 +528,30 @@ const notebook = {
     },
   ],
 };
-async function google(page, identity) {
-  await page.route("https://accounts.google.com/**", async (route) => {
-    const state = new URL(route.request().url()).searchParams.get("state");
-    await route.fulfill({
-      status: 302,
-      headers: {
-        location:
-          base +
-          "/reader/auth/callback?state=" +
-          encodeURIComponent(state) +
-          "&code=" +
-          identity,
-      },
-    });
-  });
-  await page
-    .getByRole("button", {
-      name: /Continue with Google|Use another Google account/,
-    })
-    .click();
+const reviewerPassword = "local-review-fixture-password";
+async function acceptInvitation(page, message, name, existing = false) {
+  await page.goto(base + "/admin/invite?token=" + message.invitationToken);
+  await page.getByRole("heading", { name: "Join this publication", exact: true }).waitFor();
+  const email = page.getByLabel("Email address", { exact: true });
+  assert.equal(await email.inputValue(), message.to);
+  assert.equal(await email.getAttribute("readonly"), "");
+  if (!existing) {
+    await page.getByLabel("Your name", { exact: true }).fill(name);
+    await page.getByLabel("Confirm password", { exact: true }).fill(reviewerPassword);
+  }
+  await page.getByLabel(existing ? "Password" : "Choose a password", { exact: true }).fill(reviewerPassword);
+  const accepted = page.waitForResponse(response => new URL(response.url()).pathname === "/api/public/team/accept");
+  await button(page, existing ? "Sign in and accept invitation" : "Create account and join").click();
+  assert.equal((await accepted).status(), 200);
+  await page.waitForURL(base + "/admin");
 }
+async function assertReviewDenied(page, url, message) {
+  await page.goto(url);
+  await page.getByText(message, { exact: true }).waitFor();
+  assert(!(await page.locator("body").innerText()).includes("The sample was small."));
+  assert.equal(await page.locator(".peer-article").count(), 0);
+}
+
 try {
   const owner = await browser.newContext({
     viewport: { width: 1440, height: 900 },
@@ -565,7 +595,7 @@ try {
     writingRequests = [];
   page.on("request", (request) => {
     if (
-      new URL(request.url()).pathname === "/api/ai/writing" &&
+      writingPath.test(new URL(request.url()).pathname) &&
       request.method() === "POST"
     )
       writingRequests.push(request.postDataJSON());
@@ -588,7 +618,7 @@ try {
   const ordinaryPrompt = "Help me structure a study report.";
   const workingBody =
     articleBody + "\n\nAn additional observation is still being checked.";
-  await editor.fill(workingBody);
+  await fillWriter(editor, workingBody);
   await testFailedChat(page, assistant, ordinaryPrompt);
   const plain = await generateInAssistant(page, ordinaryPrompt);
   assert(!Object.hasOwn(writingRequests.at(-1), "researchMode"));
@@ -602,14 +632,15 @@ try {
   assert.equal(plain.content, workingBody);
   assert.equal(plain.title, "Field study");
   assert.equal(writingRequests.at(-1).content, workingBody);
-  await editor.fill(articleBody);
+  await fillWriter(editor, articleBody);
   assert.equal(plain.mode, "structure");
   assert.equal(plain.audience, "Methods reviewers");
   assert.equal(plain.passage, undefined);
   assert.equal(searches.length, 0);
   await page.reload();
   await openWritingAssistant(page);
-  await research.check();
+  await button(assistant, "New chat").click();
+  await choose(research);
   await button(assistant, "Research library").waitFor();
   assert.equal(searches.length, 0);
   const discovered = await generateInAssistant(page, prompt);
@@ -648,13 +679,16 @@ try {
     const dialog = await showContext(assistant, true);
     await assertContextBounds(page, assistant, dialog);
     await button(assistant, "Research library").hover();
-    for (const name of ["Context options", "Research library"]) {
+    for (const [name, background] of [
+      ["Context options", "rgb(231, 237, 220)"],
+      ["Research library", "rgb(238, 241, 232)"],
+    ]) {
       assert.equal(
         await button(assistant, name).evaluate(
           (el) => getComputedStyle(el).backgroundColor,
         ),
-        "rgba(0, 0, 0, 0)",
-        name + " should have a transparent background when open or hovered",
+        background,
+        name + " should use the editor's selected or hover background",
       );
     }
     if (device !== "tablet") await capture(page, "chat-context-" + device);
@@ -674,7 +708,7 @@ try {
     );
     assert.deepEqual(
       await assistant
-        .locator(".chat-tool svg")
+        .locator(".chat-compose-tools .chat-tool svg")
         .evaluateAll((icons) =>
           icons.map((icon) => icon.getBoundingClientRect().width),
         ),
@@ -711,16 +745,12 @@ try {
     (await api(owner, "/api/posts/" + draft.id + "/sources")).length,
     0,
   );
-  await editor.fill(articleBody);
+  await fillWriter(editor, articleBody);
   await button(generated, "Save source").click();
   await generated.getByText("Saved source", { exact: true }).waitFor();
   await button(generated, "Insert citation").waitFor();
-  await generated
-    .getByRole("checkbox", { name: /Use .* for AI research/ })
-    .check();
-  await sourceCard("Independent comparison")
-    .getByRole("checkbox", { name: /Use .* for AI research/ })
-    .check();
+  await choose(generated.getByRole("checkbox", { name: /Use .* for AI research/ }));
+  await choose(sourceCard("Independent comparison").getByRole("checkbox", { name: /Use .* for AI research/ }));
   assert.equal(await editor.evaluate((el) => el.value), articleBody);
   await button(assistant, "Manage sources").first().click();
   const sourcesTab = assistant.getByRole("tab", {
@@ -733,7 +763,7 @@ try {
   assert.equal(searches.length, 0);
   await button(assistant, "Back to chat").click();
   await messageBox(assistant).waitFor();
-  await editor.fill(workingBody);
+  await fillWriter(editor, workingBody);
   const firstTurn = assistant.getByRole("region", {
     name: "Conversation turn 1",
     exact: true,
@@ -771,7 +801,7 @@ try {
   assert.equal(researched.content, workingBody);
   assert.equal(researched.title, "Field study");
   assert.equal(writingRequests.at(-1).content, workingBody);
-  await editor.fill(articleBody);
+  await fillWriter(editor, articleBody);
   assert.doesNotMatch(JSON.stringify(researched), /manual-discovery/);
   assert.equal(searches.length, 0);
   const turns = assistant.getByRole("region", { name: /^Conversation turn / });
@@ -819,7 +849,7 @@ try {
       exact: true,
     });
     assert(await choice.isChecked());
-    await choice.uncheck();
+    await choose(choice, false);
   }
   await generateInAssistant(
     page,
@@ -838,7 +868,7 @@ try {
   assert(!deselected.researchSources?.length);
   assert(!deselected.passage);
   assert.doesNotMatch(JSON.stringify(deselected), /doi\.org/);
-  await research.uncheck();
+  await choose(research, false);
   await button(assistant, "Research library").waitFor({ state: "hidden" });
   await sourceCard("Fixture field study").getByRole("link").waitFor();
   assert.equal(
@@ -864,7 +894,7 @@ try {
   assert.equal(unchecked.content, articleBody);
   assert.equal(unchecked.title, "Field study");
   assert.equal(searches.length, 0);
-  await research.check();
+  await choose(research);
   await editor.focus();
   await editor.evaluate((input) => {
     const start = input.value.indexOf("study limitations");
@@ -879,6 +909,7 @@ try {
     await editor.evaluate((el) => el.value),
     /\]study limitations\[\/Citation\]/,
   );
+  await capture(page, "inline-citation-in-writer");
   await generateInAssistant(page, saveResearchBrief);
   await setLibrary(assistant, true);
   await clickTab(page, "Notes");
@@ -889,7 +920,7 @@ try {
       .count(),
     0,
   );
-  await page.getByText(thinking, { exact: true }).waitFor();
+  await assistant.getByRole("tabpanel", { name: "Notes", exact: true }).getByText(thinking, { exact: true }).waitFor();
   await clickTab(page, "Notebook");
   await editor.focus();
   await editor.evaluate((input) =>
@@ -909,11 +940,30 @@ try {
     await editor.evaluate((el) => el.value),
     /\]study limitations\[\/Citation\]\.\s*```ipynb/,
   );
+  // Chat preferences save independently of the draft. Persist an explicit
+  // opt-out before checking its restored value after reload.
+  const sessionURL = base + "/api/ai/writing/sessions/" + draft.id;
+  const optOut = page.waitForResponse(response => {
+    const request = response.request();
+    if (request.method() !== "PUT" || response.url() !== sessionURL) return false;
+    const { chats } = request.postDataJSON();
+    return chats.items.find(item => item.id === chats.active)?.state.research === false;
+  });
+  await choose(research, false);
+  assert.equal((await optOut).status(), 200);
   await saveDraft(page);
+  const loadedChat = page.waitForResponse(response =>
+    response.request().method() === "GET" && response.url() === sessionURL);
   await page.reload();
+  const { chats } = await (await loadedChat).json();
+  assert.equal(chats.items.find(item => item.id === chats.active).state.research, false);
   await openWritingAssistant(page);
+  await turns.first().waitFor();
   assert(!(await research.isChecked()));
-  await research.check();
+  await button(assistant, "New chat").click();
+  assert.equal(await turns.count(), 0);
+  assert(!(await research.isChecked()));
+  await choose(research);
   await assertSideBySide(page);
   await setLibrary(assistant, true);
   await assistant
@@ -921,7 +971,7 @@ try {
     .evaluate((el) => el.scrollIntoView({ block: "center" }));
   await capture(page, "research-desktop");
   await clickTab(page, "Notes");
-  await page.getByText(thinking, { exact: true }).waitFor();
+  await assistant.getByRole("tabpanel", { name: "Notes", exact: true }).getByText(thinking, { exact: true }).waitFor();
   await clickTab(page, "Sources");
   await button(page, "Insert citation").first().waitFor();
   // Exercise compact panel layout and keyboard dismissal.
@@ -1024,44 +1074,58 @@ try {
   await testInlinePassageReview(page, assistant, editor);
   await closeWritingAssistant(page);
   await button(page, "Peer review").click();
-  await page.getByLabel("Reviewer’s Google email").fill("peer@example.test");
+  await page.getByRole("form", { name: "Invite a reviewer", exact: true }).getByLabel("Email address", { exact: true }).fill("peer@example.test");
+  const invitationResponse = page.waitForResponse(response => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/posts/" + draft.id + "/reviews");
   await button(page, "Send invitation").click();
+  const invitation = await invitationResponse;
+  assert.equal(invitation.status(), 201, await invitation.text());
+  const invited = await invitation.json();
   await page.getByText("Requested", { exact: true }).first().waitFor();
   assert.equal(mailbox.length, 1);
-  assert.equal(mailbox[0].to, "peer@example.test");
-  const reviewURL = base + "/review/" + mailbox[0].invite;
+  const mainInvitation = mailbox[0];
+  assert.equal(mainInvitation.to, "peer@example.test");
+  const reviewURL = base + "/review/" + invited.id;
   const reviewer = await browser.newContext({
     viewport: { width: 390, height: 844 },
     serviceWorkers: "block",
   });
   const review = await pageFrom(reviewer);
+  await assertReviewDenied(review, reviewURL, "Sign in to open this invitation.");
+  await review.getByRole("link", { name: "Sign in to this publication", exact: true }).waitFor();
+  await capture(review, "publication-account-gate-mobile");
+  const mismatch = await reviewer.request.post(base + "/api/public/team/accept", {
+    headers: { Origin: base },
+    data: { token: mainInvitation.invitationToken, email: "another@example.test", password: reviewerPassword, name: "Other reviewer" },
+  });
+  assert.equal(mismatch.status(), 400, await mismatch.text());
+  // Give a different signed-in reviewer a real grant to a different article.
+  // Their valid publication account must not disclose the main draft.
+  const unrelated = await api(owner, "/api/posts", "POST", {
+    title: "Unrelated private draft", slug: "unrelated-private-draft", content: "Only the other invited reviewer can read this draft.",
+  });
+  await api(owner, "/api/posts/" + unrelated.id + "/reviews", "POST", { email: "another@example.test" });
+  assert.equal(mailbox.length, 2);
+  const wrongAccount = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+  const wrongReview = await pageFrom(wrongAccount);
+  await acceptInvitation(wrongReview, mailbox[1], "Other reviewer");
+  await assertReviewDenied(wrongReview, reviewURL, "No active article invitation for this account.");
+  const wrongAccess = await wrongAccount.request.post(base + "/api/public/reviews/" + invited.id + "/open", { headers: { Origin: base } });
+  assert.equal(wrongAccess.status(), 404);
+  await capture(wrongReview, "wrong-reviewer-account-mobile");
+  await wrongAccount.close();
+  lastPage = review;
+  await acceptInvitation(review, mainInvitation, "Dr. Rivera");
   await review.goto(reviewURL);
-  await button(review, "Continue with Google").waitFor();
-  assert(
-    !(await review.locator("body").innerText()).includes(
-      "The sample was small.",
-    ),
-  );
-  await capture(review, "google-gate-mobile");
-  await google(review, "wrong");
-  await review
-    .getByText(/No active invitation|invited Google account/i)
-    .first()
-    .waitFor();
-  assert(
-    !(await review.locator("body").innerText()).includes(
-      "The sample was small.",
-    ),
-  );
-  await review.unroute("https://accounts.google.com/**");
-  await google(review, "reviewer");
   await review
     .getByRole("heading", { name: "Field study", exact: true })
     .waitFor();
   assert.equal(
     (await reviewer.request.get(base + "/api/posts/" + draft.id)).status(),
-    401,
+    403,
   );
+  assert.equal((await reviewer.request.get(base + "/api/posts/" + unrelated.id + "/draft")).status(), 403);
+  const assignedReviews = await api(reviewer, "/api/public/team/reviews");
+  assert.deepEqual(assignedReviews.map(item => item.id), [invited.id]);
   const paragraph = review
     .getByText(/The sample was small\. We report/)
     .first();
@@ -1089,27 +1153,35 @@ try {
     .getByText(noteBody, { exact: true })
     .waitFor();
   assert(await button(review, "Approve this revision").isDisabled());
-  await review
-    .getByRole("button", { name: /Read 1 review note on this passage/i })
-    .click();
-  assert(
-    await review
-      .locator(".review-note")
-      .evaluate((el) => document.activeElement === el),
-  );
+  const noteMarker = review.getByRole("button", { name: /Read 1 review note on this passage/i });
+  await noteMarker.click();
+  const notePopover = review.getByRole("dialog", { name: "Review notes", exact: true });
+  await notePopover.getByText(noteBody, { exact: true }).waitFor();
+  assert.equal(await notePopover.locator("blockquote").innerText(), "The sample was small.");
+  assert(await button(notePopover, "Close").evaluate(element => document.activeElement === element));
   await capture(review, "passage-note-mobile");
+  await review.keyboard.press("Escape");
+  await notePopover.waitFor({ state: "hidden" });
+  assert(await noteMarker.evaluate(element => document.activeElement === element));
   lastPage = page;
   await page.reload();
   await button(page, "Peer review").click();
   await page.getByText(noteBody, { exact: true }).waitFor();
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog", { name: "Invite a reviewer", exact: true }).waitFor({ state: "hidden" });
   assert.match(await editor.evaluate((el) => el.value), /The sample was small/);
-  await editor.fill(
-    (await editor.evaluate((el) => el.value)).replace(
-      "The sample was small.",
-      "The sample included 24 observations.",
-    ),
-  );
+  const beforeRevision = await editor.evaluate(element => element.value);
+  const citedParagraph = page.locator(".margin-component-node").filter({ hasText: "The sample was small." });
+  await citedParagraph.hover();
+  await citedParagraph.getByRole("button", { name: "Edit Citation settings", exact: true }).click();
+  const citationSettings = page.getByRole("dialog", { name: "Citation settings", exact: true });
+  const citationCode = citationSettings.getByRole("textbox", { name: "Code content", exact: true });
+  await citationCode.fill((await citationCode.inputValue()).replace("The sample was small.", "The sample included 24 observations."));
+  await citationSettings.getByRole("button", { name: "Done", exact: true }).click();
+  assert.equal(await editor.evaluate(element => element.value), beforeRevision.replace("The sample was small.", "The sample included 24 observations."));
+  await capture(page, "citation-revision-in-writer");
   await saveDraft(page);
+  await button(page, "Peer review").click();
   const chooseFix = page.getByText("Choose fixing revision", { exact: true });
   await chooseFix.click();
   const picker = page.getByRole("combobox", { name: "Saved revision" });
@@ -1118,6 +1190,8 @@ try {
   await button(page, "Mark addressed").click();
   await page.getByText("Changes made", { exact: true }).waitFor();
   await capture(page, "author-review-desktop");
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog", { name: "Invite a reviewer", exact: true }).waitFor({ state: "hidden" });
   lastPage = review;
   await review.setViewportSize({ width: 1280, height: 900 });
   await review.reload();
@@ -1141,7 +1215,7 @@ try {
     name: /Show .*Reviewed by.*published post/,
   });
   assert(!(await badgeBox.isChecked()));
-  await badgeBox.check();
+  await choose(badgeBox);
   await review.getByLabel("Public reviewer name").fill("Dr. Rivera");
   await button(review, "Approve this revision").click();
   await review
@@ -1151,9 +1225,10 @@ try {
   lastPage = page;
   const published = page.waitForResponse(
     (r) =>
-      r.request().method() === "PUT" &&
-      new URL(r.url()).pathname === "/api/posts/" + draft.id,
+      r.request().method() === "POST" &&
+      new URL(r.url()).pathname === "/api/posts/" + draft.id + "/draft/publish",
   );
+  await page.locator(".save-content-menu summary").click();
   await page.getByRole("button", { name: /^Publish (post|article)$/ }).click();
   assert.equal((await published).status(), 200);
   const reader = await browser.newContext({
@@ -1209,7 +1284,7 @@ try {
   );
   await capture(publication, "published-notebook-badge");
   await review.reload();
-  await review.getByText(/No active invitation/i).waitFor();
+  await review.getByText("No active article invitation for this account.", { exact: true }).waitFor();
   assert(
     !(await review.locator("body").innerText()).includes("24 observations"),
   );
@@ -1224,6 +1299,10 @@ try {
     "POST",
     { email: "peer@example.test" },
   );
+  assert.equal(mailbox.length, 3);
+  assert.equal(mailbox[2].to, "peer@example.test");
+  await assertReviewDenied(review, base + "/review/" + second.id, "No active article invitation for this account.");
+  await acceptInvitation(review, mailbox[2], "Dr. Rivera", true);
   await review.goto(base + "/review/" + second.id);
   await review
     .getByRole("heading", { name: "Anonymous peer", exact: true })
@@ -1249,12 +1328,10 @@ try {
   const unsaved = await pageFrom(owner);
   await unsaved.goto(base + "/admin/posts/new?mode=write");
   const unsavedAssistant = await openWritingAssistant(unsaved);
-  await unsavedAssistant
-    .getByRole("checkbox", { name: "Research mode", exact: true })
-    .check();
+  await choose(unsavedAssistant.getByRole("checkbox", { name: "Research mode", exact: true }));
   await messageBox(unsavedAssistant).fill(legacyBrief);
   const request = unsaved.waitForRequest(
-    (r) => r.method() === "POST" && r.url().endsWith("/api/ai/writing"),
+    (r) => r.method() === "POST" && writingPath.test(new URL(r.url()).pathname),
   );
   const unsavedResearch = await generateInAssistant(unsaved);
   const outgoing = (await request).postDataJSON();
@@ -1286,7 +1363,7 @@ try {
   );
   assert.deepEqual(exceptions, []);
   console.log(
-    "PASS: writing assistant research opt-in, desktop navigation auto-collapse/restore, author research, sources, AI, citations, thinking notes, notebook import/download, Google gate and scope, review changes and approval, public badge and privacy, desktop and mobile layout. Screenshots:",
+    "PASS: writing assistant research opt-in, desktop navigation auto-collapse/restore, author research, sources, AI, citations, thinking notes, notebook import/download, publication-account invitations, wrong-account denial and article grant scope, review changes and approval, public badge and privacy, desktop and mobile layout. Screenshots:",
     output,
   );
 } catch (e) {

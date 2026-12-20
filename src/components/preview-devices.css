@@ -1,0 +1,3 @@
+.preview-devices { display: flex; gap: 3px; padding: 3px; border-radius: 6px; background: #edf0e8; }
+.preview-devices button { display: grid; place-items: center; width: 38px; height: 34px; color: #7b846f; border-radius: 4px; }
+.preview-devices button[aria-pressed=true] { background: #fff; color: #35452e; box-shadow: 0 1px 4px #35452e15; }

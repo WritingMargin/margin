@@ -14,7 +14,7 @@ var heroCloudinaryVideo = regexp.MustCompile(`^/[^/]+/video/(upload|fetch|authen
 // Match the trusted player/direct-file contract used by the browser's resolveVideo.
 func heroVideoSource(raw string) (string, bool) {
 	raw = strings.TrimSpace(raw)
-	if videoUploadRE.MatchString(previewMediaBase(raw)) {
+	if videoUploadRE.MatchString(previewMediaBase(raw)) || designVideoRE.MatchString(raw) {
 		return raw, false
 	}
 	parsed, err := url.Parse(raw)

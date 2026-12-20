@@ -1,0 +1,44 @@
+/* Native controls inherit the writer's typography and colors. */
+#public-root[data-studio] :is([data-tab-panel],[data-tab-heading],[role=tablist],[data-gallery-controls],[data-gallery-slide],[data-nav-toggle],[data-nav-links],[data-collection-tools],[data-collection-reset],.studio-card,.studio-group-heading)[hidden] { display:none!important }
+#public-root[data-studio] :is([data-studio-control],[data-studio-kind=accordion]>details>summary) {
+  font:inherit; color:inherit; background:transparent; margin:0; cursor:pointer; min-height:42px;
+}
+#public-root[data-studio] :is([data-studio-control],[data-tab-panel],[data-studio-kind=gallery],[data-studio-kind=accordion]>details>summary):focus-visible {
+  outline:2px solid currentColor; outline-offset:2px;
+}
+#public-root[data-studio] :is([data-studio-kind=tabs]>[role=tablist],[data-nav-links],[data-collection-tools],[data-gallery-controls]) {
+  display:flex; flex-wrap:wrap; align-items:center; column-gap:1.15em; row-gap:.5em; min-width:0;
+}
+#public-root[data-studio] [data-studio-kind=tabs]>[role=tablist] {
+  border-bottom:1px solid var(--theme-border); margin-block-end:1.15em;
+}
+#public-root[data-studio] [data-studio-control][role=tab] {
+  max-width:100%; padding:.6em .15em; overflow-wrap:anywhere; border:0; border-block-end:2px solid transparent;
+}
+#public-root[data-studio] [data-studio-control][role=tab][aria-selected=true] { border-color:currentColor; font-weight:600 }
+#public-root[data-studio] :is([data-nav-links] a,[data-collection-reset],[data-studio-control][role=tab]):hover { text-decoration:underline; text-underline-offset:.2em }
+#public-root[data-studio] [data-studio-kind=accordion]>details { border-block-end:1px solid var(--theme-border) }
+#public-root[data-studio] [data-studio-kind=accordion]>details>summary { font-weight:500; padding:.85em 0 }
+#public-root[data-studio] [data-studio-kind=accordion]>details>div { padding-block-end:1.25em }
+#public-root[data-studio] [data-gallery-controls] { justify-content:flex-end; margin-block-end:.6em; gap:.8em; font-variant-numeric:tabular-nums }
+#public-root[data-studio] [data-gallery-controls]>button { min-width:42px; padding:0; border-radius:50%; font-size:1.25em; border:1px solid var(--theme-border) }
+#public-root[data-studio] [data-gallery-controls]>button:hover { border-color:currentColor }
+#public-root[data-studio] [data-gallery-slide] { margin:0 0 1em; min-width:0 }
+#public-root[data-studio] [data-gallery-slide]>figcaption { font-size:.9em; margin-top:.65em; line-height:1.5 }
+#public-root[data-studio] [data-nav-toggle] { display:inline-flex; gap:.8em; padding:.45em 0; max-width:100%; border:0 }
+#public-root[data-studio] [data-nav-toggle] span { width:.55em; height:.55em; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg) translateY(-.12em) }
+#public-root[data-studio] [data-nav-toggle][aria-expanded=true] span { transform:rotate(225deg) translateY(-.12em) }
+#public-root[data-studio] [data-nav-toggle]:not([hidden])+[data-nav-links] { flex-direction:column; align-items:stretch; padding-block:.4em }
+#public-root[data-studio] [data-nav-links] a { display:flex; align-items:center; min-height:42px; max-width:100% }
+#public-root[data-studio] [data-collection-tools] { grid-column:1/-1; gap:.65em; font:inherit }
+#public-root[data-studio] :is([data-collection-search],[data-collection-filter]) { border:1px solid var(--theme-border); border-radius:.3em; padding:.55em .75em; max-width:100%; min-width:0; flex:1 1 11em }
+#public-root[data-studio] [data-collection-filter] option { background:var(--blog-background); color:var(--blog-text) }
+#public-root[data-studio] [data-collection-search] { cursor:text }
+#public-root[data-studio] [data-collection-search]::placeholder { color:inherit; opacity:.7 }
+#public-root[data-studio] [data-collection-reset] { padding:0; border:0 }
+#public-root[data-studio] [data-collection-count] { font-size:.9em; font-variant-numeric:tabular-nums }
+#public-root[data-studio] [data-collection-count]:empty { display:none }
+@media print {
+  #public-root[data-studio] :is([data-gallery-controls],[data-studio-kind=tabs]>[role=tablist],[data-collection-tools],[data-nav-toggle]) { display:none!important }
+  #public-root[data-studio] [data-studio-kind] :is([data-tab-panel],[data-tab-heading],[data-gallery-slide],.studio-card,.studio-group-heading)[hidden] { display:block!important }
+}

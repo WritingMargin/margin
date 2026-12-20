@@ -24,7 +24,7 @@ func safeTemplateURL(value string, image bool) bool {
 }
 func localTemplateURL(value string, image bool) bool {
 	if image {
-		return templateImagePath.MatchString(previewMediaBase(value))
+		return designAssetRE.MatchString(value) || templateImagePath.MatchString(previewMediaBase(value))
 	}
 	return (strings.HasPrefix(value, "/") && !strings.HasPrefix(value, "//")) || templateAnchor.MatchString(value)
 }

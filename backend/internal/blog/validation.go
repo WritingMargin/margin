@@ -158,12 +158,13 @@ func colorField(input Row, key string) {
 	}
 }
 func validTheme(input Row) Row {
-	strict(input, "publicationType", "logo", "name", "description", "accent", "background", "text", "imageBorder", "videoBorder", "footerTitle", "showFooterTitle", "showFooterLogo", "footerDescription", "footerLinks", "footerLayout", "footerBackground", "footerText", "footerFont", "homepage", "article", "guide", "comments")
+	strict(input, "studio", "publicationType", "logo", "name", "description", "accent", "background", "text", "imageBorder", "videoBorder", "footerTitle", "showFooterTitle", "showFooterLogo", "footerDescription", "footerLinks", "footerLayout", "footerBackground", "footerText", "footerFont", "homepage", "article", "guide", "comments")
+	validStudio(input)
 	validPublicationAppearance(input)
 	validFooterLabels(input)
 	enumField(input, "publicationType", "blog", "article", "research")
 	logo := stringField(input, "logo", 0, 2048, false)
-	if logo != "" && !httpURL(logo) && !logoRE.MatchString(logo) {
+	if logo != "" && !httpURL(logo) && !logoRE.MatchString(logo) && !designAssetRE.MatchString(logo) {
 		fail(400, "logo: invalid URL")
 	}
 	input["name"] = stringField(input, "name", 1, 100, true)
@@ -251,5 +252,12 @@ func parseTheme(v any) (result Row) {
 	}
 	// Ignore the retired experimental documentation design in saved settings.
 	delete(row, "doc")
+	// On downgrade, preserve a newer studio document verbatim for export.
+	// Render the validated legacy theme and reject edits to unknown versions.
+	if version, ok := object(row["studio"])["version"].(float64); ok && version > 1 {
+		saved := row["studio"]
+		delete(row, "studio")
+		defer func() { row["studio"] = saved }()
+	}
 	return validTheme(row)
 }

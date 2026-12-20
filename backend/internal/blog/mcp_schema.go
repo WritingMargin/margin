@@ -76,6 +76,17 @@ func mcpOperations() []mcpOperation {
 		{"get_blog_design", "GET", "/api/settings/design"},
 		{"update_blog_design", "PUT", "/api/settings/design"},
 		{"validate_blog_design", "POST", "/api/settings/design/validate"},
+		{"prepare_design", "POST", "/api/settings/design/prepare"},
+		{"preview_design", "POST", "/api/settings/design/preview"},
+		{"revoke_design_preview", "DELETE", "/api/settings/design/preview/{id}"},
+		{"publish_design", "POST", "/api/settings/design/publish"},
+		{"restore_design", "POST", "/api/settings/design/restore"},
+		{"list_design_history", "GET", "/api/settings/design/history"},
+		{"inspect_design", "GET", "/api/settings/design/inspect"},
+		{"upload_design_asset", "POST", "/api/settings/design/assets"},
+		{"list_design_assets", "GET", "/api/settings/design/assets"},
+		{"export_design_theme", "POST", "/api/settings/design/export"},
+		{"import_design_theme", "POST", "/api/settings/design/import"},
 		{"list_search_console_properties", "GET", "/api/settings/publishing/google/properties"},
 		{"submit_google_sitemap", "POST", "/api/settings/publishing/google/submit"},
 		{"inspect_google_article", "POST", "/api/settings/publishing/google/inspect"},
@@ -114,7 +125,7 @@ func mcpOperations() []mcpOperation {
 			method: definition.method, path: definition.path, parameters: parameters,
 			tool: &mcp.Tool{Name: definition.name, Title: source.Summary, Description: description,
 				InputSchema: map[string]any{"type": "object", "properties": properties, "required": required, "additionalProperties": false},
-				Annotations: &mcp.ToolAnnotations{ReadOnlyHint: definition.method == "GET" || (definition.name == "audit_article" || definition.name == "validate_blog_design"), DestructiveHint: &destructive, IdempotentHint: definition.name == "save_research_source"},
+				Annotations: &mcp.ToolAnnotations{ReadOnlyHint: definition.method == "GET" || (definition.name == "audit_article" || definition.name == "validate_blog_design" || definition.name == "export_design_theme"), DestructiveHint: &destructive, IdempotentHint: definition.name == "save_research_source"},
 			},
 		})
 	}
@@ -208,7 +219,7 @@ func mcpSchemaObject(v map[string]any, schemas map[string]any) any {
 }
 
 func mcpToolDestructive(method, name string) bool {
-	return method == "PUT" || method == "DELETE" || name == "save_research_source"
+	return method == "PUT" || method == "DELETE" || name == "save_research_source" || name == "publish_design" || name == "restore_design"
 }
 
 func mcpParameters(source []mcpParameter, schemas map[string]any, binaryAlternative bool, rename func(string) string) (map[string]any, []string, []mcpParameter) {

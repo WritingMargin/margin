@@ -16,15 +16,7 @@ export default function ArticleOpening({
   actions?: ReactNode;
 }) {
   const design = theme.article;
-  const cover =
-    design.showCover && hasCover(post.cover) ? (
-      <CoverMedia
-        title={post.title}
-        mode={post.coverMode}
-        className="article-cover"
-        src={post.cover}
-      />
-    ) : null;
+  const cover = articleCover(theme, post);
   return (
     <header
       className={`article-opening ${cover ? "with-cover" : "without-cover"}`}
@@ -34,6 +26,11 @@ export default function ArticleOpening({
       {design.headerLayout !== "cover-first" && cover}
     </header>
   );
+}
+
+export function articleCover(theme: Theme, post: Post) {
+  if (!theme.article.showCover || !hasCover(post.cover)) return null;
+  return <CoverMedia title={post.title} mode={post.coverMode} className="article-cover" src={post.cover} />;
 }
 
 function ArticleHeading({ theme, post, actions }: { theme: Theme; post: Post; actions?: ReactNode }) {
@@ -47,10 +44,10 @@ function ArticleHeading({ theme, post, actions }: { theme: Theme; post: Post; ac
         {design.showDates && (
           <>
             <time dateTime={post.createdAt}>{date(post.createdAt)}</time>
-            <span>·</span>
+            <span className="article-date-separator">·</span>
           </>
         )}
-        {readingMinutes(post.content)} MIN READ
+        <span className="article-read-time">{readingMinutes(post.content)} MIN READ</span>
       </div>
       <h1>{post.title}</h1>
       {design.showTags && post.tags.length > 0 && (

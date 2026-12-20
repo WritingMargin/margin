@@ -39,7 +39,7 @@ if (process.argv.includes("--check")) {
   console.log(`Generated authoring catalog (${blocks.length} interactive blocks).`);
 }
 
-const designOutput = JSON.stringify({ formatVersion: 1, format: "Margin storage/API design JSON (not the grouped editor export)", schema: z.toJSONSchema(designSchema, { io: "input" }), defaults: designSchema.parse(defaultTheme) }, null, 2) + "\n";
+const designOutput = JSON.stringify({ formatVersion: 1, format: "Margin storage/API design JSON (not the grouped editor export)", schema: z.toJSONSchema(designSchema, { io: "input", reused: "ref" }), defaults: designSchema.parse(defaultTheme) }, null, 2) + "\n";
 const designFile = new URL("../cli/skills/margin-authoring/references/design.json", import.meta.url);
 if (process.argv.includes("--check")) {
   if (await readFile(designFile, "utf8") !== designOutput) throw new Error("Design catalog is stale. Run npm run generate:authoring.");

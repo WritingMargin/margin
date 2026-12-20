@@ -5,6 +5,8 @@
   font-synthesis: none;
   font-size: 13px;
   -webkit-font-smoothing: antialiased;
+  --workspace-focus: #57644d;
+  --workspace-surface: #f4f4f1;
   --muted: #93938f;
   --line: #e6e6e2;
   --accent: #202020;
@@ -120,7 +122,7 @@ select:focus {
   outline-offset: 2px;
 }
 .app-shell [role="tabpanel"][tabindex="0"]:focus-visible {
-  outline: 2px solid #57644d;
+  outline: 2px solid var(--workspace-focus);
   outline-offset: -2px;
 }
 input[type="file"]::file-selector-button {
@@ -239,7 +241,7 @@ textarea::placeholder {
 .sidebar {
   width: 238px;
   min-width: 238px;
-  background: #f4f4f1;
+  background: var(--workspace-surface);
   border-right: 1px solid #e5e5df;
   padding: 26px 17px 0;
   display: flex;
@@ -320,7 +322,7 @@ textarea::placeholder {
   outline: 0;
 }
 .search-box:focus-within {
-  outline: 2px solid #57644d;
+  outline: 2px solid var(--workspace-focus);
   outline-offset: -2px;
 }
 .search-box kbd {
@@ -572,7 +574,7 @@ textarea::placeholder {
   padding: 0;
 }
 .title-input:focus-visible {
-  outline: 2px solid #57644d;
+  outline: 2px solid var(--workspace-focus);
   outline-offset: 2px;
 }
 .editor-title-row > button {

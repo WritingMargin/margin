@@ -40,18 +40,27 @@ export function PublicationMedia({ theme, onChange }: Props) {
   </section>;
 }
 
-export function PublicationColorInput({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+type ColorInputProps = {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  /** Optional overrides can be cleared to inherit a colour from the publication. */
+  inherited?: string;
+};
+
+export function PublicationColorInput({ label, value, onChange, inherited }: ColorInputProps) {
   const [draft, setDraft] = useState(value);
   useEffect(() => setDraft(value), [value]);
   return <div className="color-field publication-color-field">
-    <input type="color" aria-label={`${label} color`} value={value}
+    <input type="color" aria-label={inherited ? `Choose ${label.toLowerCase()}` : `${label} color`}
+      value={value || inherited} data-blank={!value}
       onInput={event => onChange(event.currentTarget.value)} />
-    <input type="text" aria-label={`${label} hex color`} value={draft} maxLength={7}
-      spellCheck={false} placeholder="#ffffff"
+    <input type="text" aria-label={inherited ? label : `${label} hex color`} value={draft} maxLength={7}
+      spellCheck={false} placeholder={inherited ? "Inherit" : "#ffffff"}
       onChange={event => {
         const next = event.target.value;
         setDraft(next);
-        if (/^#[0-9a-fA-F]{6}$/.test(next)) onChange(next);
+        if ((inherited && !next) || /^#[0-9a-fA-F]{6}$/.test(next)) onChange(next);
       }}
       onBlur={() => setDraft(value)} />
   </div>;

@@ -1,3 +1,4 @@
+import { GuideControls } from "./NativeParts";
 import { contentDesign, contentTypeLabel } from "../../shared/content-types";
 import { TypographyControls, ArticlePresentationControls } from "./PresentationControls";
 import CustomizeTabs from "./CustomizeTabs";
@@ -33,6 +34,7 @@ export default function ArticleControls({ state }: Props) {
         </Select></label>
         <p>Changes the opening of every {label}. Pages without a cover keep a complete text-only opening.</p>
       </fieldset>
+      {surface === "guide" && <GuideControls studio={local.studio} save={studio => update({ studio })} />}
       <ContentWidth width={local.article.width} onChange={article} />
       </>} style={<>
         <PublicationColors theme={local} section={surface} onChange={article} />

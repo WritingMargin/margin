@@ -35,7 +35,7 @@ const homepageComponents = {
 function HomepageSections({ state, sections }: { state: BlogHomepageController; sections: HomepageSection[] }) {
   return <>{sections.map(section => { const Component = homepageComponents[section.component]; return <Component key={section.id} section={section} state={state} />; })}</>;
 }
-function HomepageFeed({ state }: { state: BlogHomepageController }) {
+export function HomepageFeed({ state }: { state: BlogHomepageController }) {
   return <section className="template-post-feed" aria-label="Stories">
       <div id="posts" />
       <HomepageHeading state={state} />

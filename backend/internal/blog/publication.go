@@ -33,12 +33,8 @@ func (a *App) readPublication(w http.ResponseWriter, r *http.Request) {
 }
 func (a *App) savePublication(w http.ResponseWriter, r *http.Request) {
 	kind := validPublication(body(w, r))
-	initial := defaultTheme()
-	initial["publicationType"] = kind
-	query := "INSERT INTO settings(id,theme) VALUES(1,$1) ON CONFLICT(id) DO UPDATE SET theme=jsonb_set(settings.theme,'{publicationType}',to_jsonb($2::text))"
-	if a.DB.Kind == "sqlite" {
-		query = "INSERT INTO settings(id,theme) VALUES(1,$1) ON CONFLICT(id) DO UPDATE SET theme=json_set(settings.theme,'$.publicationType',$2)"
-	}
-	a.DB.Must(r.Context(), query, encode(initial), kind)
-	send(w, 200, Row{"type": kind})
+	base := a.liveDesign(r.Context())
+	next := copyDesign(base.theme)
+	next["publicationType"] = kind
+	a.commitDesign(w, r, base, next, "publication")
 }

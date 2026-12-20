@@ -1,0 +1,9 @@
+dialog.admin-modal.modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  max-width: calc(100vw - 32px);
+  color: inherit;
+}
+dialog.admin-modal.modal:not([open]) { display: none; }
+dialog.admin-modal::backdrop { background: #15151055; backdrop-filter: blur(4px); }

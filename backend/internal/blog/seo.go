@@ -7,7 +7,7 @@ import (
 func applyPublicSEO(page *publicPage) {
 	seo := object(page.Theme["seo"])
 	page.Robots = postRobots(seo, page.Post)
-	if page.Action != "" {
+	if page.Action != "" && page.Action != "page" {
 		page.Robots = "noindex, nofollow"
 	}
 	page.Verification = seo.str("googleVerification")

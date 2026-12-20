@@ -47,3 +47,11 @@ goreleaser release --snapshot --clean
 Add `--skip=docker` to build archives only. Use the root Dockerfile for source builds; `packaging/Dockerfile.release` expects GoReleaser's generated binary context.
 
 On a push to main, CI builds and checks the archives and multi-platform image before publication. Only the job that writes release tags, GitHub releases and GHCR images shares the stable publish lock. Manual snapshots run independently. Each mainline commit advances the patch version from its last stable ancestor, so a push containing multiple commits can leave unused patch numbers. If an older build finishes last, it publishes its own version while the newer release keeps both latest pointers.
+
+## Live publication tests
+
+Run `npm run test:ui` with Playwright and its Chromium browser available. If they live outside the checkout, set `PLAYWRIGHT_MODULE` to the absolute path of Playwright’s `index.mjs` and `CHROMIUM_EXECUTABLE` to the browser executable. The command builds the web bundles and Go server, then exercises the designer, MCP, reader citations, writing assistant and peer review against disposable local publications. External storage, mail and generation services use fixtures. The writing test intentionally simulates a 503 to check that a failed request preserves the message.
+
+For a packaged executable, run `MARGIN_BROWSER_EMBEDDED=1 MARGIN_BROWSER_SERVER=/absolute/path/to/margin node tests/design-studio-browser.mjs`. This starts the binary with no external web directory or Node runtime on its path. Design screenshots go to `artifacts/design-studio` by default.
+
+The standalone template tests check the bundled catalog and v4 migration. With a separate Margin Central checkout at `margin-central/`, the suite also verifies the catalog against both real Central fixtures.

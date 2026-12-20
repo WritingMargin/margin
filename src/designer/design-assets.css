@@ -1,0 +1,11 @@
+.design-asset-field, .design-assets li { display: flex; align-items: center; gap: 12px; padding-block: 10px; }
+.design-asset-field { justify-content: space-between; }
+.design-assets { list-style: none; margin: 0; padding: 0; }
+.design-assets li { border-top: 1px solid var(--line); }
+.design-assets li > :is(img, svg) { width: 44px; flex: none; }
+.design-assets img, .design-asset-field img { object-fit: contain; border-radius: var(--radius); }
+.design-assets li > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.design-assets strong { font-size: 12px; font-weight: 500; }
+.design-assets small { display: block; color: var(--muted); margin-top: 4px; }
+.design-assets input { width: 100%; }
+.design-file-actions { margin-top: 16px; }

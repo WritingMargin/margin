@@ -15,7 +15,7 @@ const variables: Record<TemplateVariable, string> = {
 
 export function TemplateSectionLayout({ design, onChange }: Props) {
   const sections = design.sections;
-  if (!sections) return <div className="template-section-intro"><button type="button" className="button" onClick={() => onChange({ sections: initialSections(design) })}>Compose with components</button><p>Arrange a hero, featured posts, and your story feed. Hero content can follow your publication or a published post.</p></div>;
+  if (!sections) return <details className="template-section-intro"><summary>Section order</summary><button type="button" className="button" onClick={() => onChange({ sections: initialSections(design) })}>Compose with components</button><p>Arrange a hero, featured posts, and your story feed. Hero content can follow your publication or a published post.</p></details>;
   const hero = sections.find(section => section.component === "hero");
   return <fieldset className="page-layout-controls"><legend>Page components</legend>
     <ol className="template-section-list">{sections.map((section, index) => <li key={section.id}>

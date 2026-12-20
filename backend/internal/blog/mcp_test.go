@@ -76,10 +76,10 @@ func TestMCPResourcesAndRoleDiscovery(t *testing.T) {
 func assertMCPResources(t *testing.T, session *mcp.ClientSession) {
 	t.Helper()
 	resources, err := session.ListResources(context.Background(), nil)
-	if err != nil || len(resources.Resources) != 4 {
+	if err != nil || len(resources.Resources) != 5 {
 		t.Fatalf("resources: %+v %v", resources, err)
 	}
-	for uri, read := range map[string]func() ([]byte, error){mcpGuideURI: cli.AuthoringGuide, mcpBlocksURI: cli.AuthoringBlocks, "margin://design/guide": cli.DesignGuide, "margin://design/schema": cli.DesignSchema} {
+	for uri, read := range map[string]func() ([]byte, error){mcpGuideURI: cli.AuthoringGuide, mcpBlocksURI: cli.AuthoringBlocks, "margin://design/guide": cli.DesignGuide, "margin://design/schema": cli.DesignSchema, "margin://design/capabilities": designCapabilitiesResource} {
 		resource, err := session.ReadResource(context.Background(), &mcp.ReadResourceParams{URI: uri})
 		expected, _ := read()
 		if err != nil || len(resource.Contents) != 1 || resource.Contents[0].Text != string(expected) {

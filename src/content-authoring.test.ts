@@ -32,9 +32,14 @@ test("creation and designer galleries use the selected content type", async () =
     const state = { local: defaultTheme, setLocal: () => {}, saving: false, uploadingLogo: false, config: { pending: false } };
     const gallery = (section: string) => renderToStaticMarkup(createElement(DesignPresets, { state, section }));
     const guide = gallery("guide");
-    assert.match(guide, /Use Handbook template/);
-    assert.doesNotMatch(guide, /Use Reference template|Use Knowledge base template|Use Research template/);
-    assert.match(gallery("article"), /Use Essay template/);
-    assert.match(guide, /Supports article · guide/);
+    assert.match(guide, /Preview Handbook template/);
+    assert.doesNotMatch(guide, /Preview (Reference|Knowledge base|Research|Essay) template/);
+    const article = gallery("article");
+    assert.match(article, /Preview Essay template/);
+    assert.doesNotMatch(article, /Preview Handbook template/);
+    for (const surface of [guide, article]) {
+      assert.match(surface, /Preview Publication suite template/);
+      assert.doesNotMatch(surface, /Use template/);
+    }
   } finally { await rm(dir, { recursive: true, force: true }); }
 });

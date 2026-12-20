@@ -1,0 +1,67 @@
+.main-workspace.design-workspace { overflow: hidden; }
+.design-workspace > .notice {
+  position: fixed;
+  z-index: 60;
+  inset: auto auto 20px 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90vw;
+  margin: 0;
+}
+.publication-canvas {
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 clamp(18px, 2.25vw, 42px) clamp(18px, 2.25vw, 42px);
+  background: var(--workspace-surface);
+}
+.publication-tools {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+  align-items: center;
+  height: 60px;
+  flex: none;
+}
+.publication-tools > button { justify-self: end; }
+.publication-choice { min-width: 0; font-size: 12px; }
+.publication-choice .margin-select {
+  padding-block: 8px;
+  padding-inline-start: 8px;
+  background-color: transparent;
+  border-color: transparent;
+  max-width: min(95%, 240px);
+  text-overflow: ellipsis;
+}
+.publication-stage { flex: 1; position: relative; min-height: 0; min-width: 0; }
+.publication-sheet {
+  position: absolute;
+  inset: 0;
+  margin-inline: auto;
+  overflow: hidden;
+  background: white;
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 1px var(--line), 0 3px 14px #25321b08;
+}
+.publication-paper { transform-origin: top left; }
+.publication-paper iframe, .publication-paper > .is-design-preview {
+  display: block; border: none; width: 100%; height: 100%; overflow: auto;
+}
+.publication-expanded {
+  position: fixed; inset: 0; padding: 0; margin: 0; border: none;
+  width: 100vw; height: 100dvh; max-width: none; max-height: none;
+}
+.publication-expanded .publication-canvas { padding: 0; }
+.publication-expanded .publication-tools { height: 48px; padding: 0 16px; }
+.publication-expanded .publication-sheet { border-radius: 0; }
+.canvas-error, .canvas-loading { position: absolute; left: 50%; transform: translateX(-50%); }
+.canvas-loading { top: 35%; }
+.canvas-error { bottom: 18px; width: max-content; max-width: 90%; }
+@media (max-width: 780px) {
+  .publication-canvas { padding: 0 12px 12px; }
+  .publication-tools { height: 48px; }
+  .publication-choice { font-size: 11px; }
+  .design-workspace > .notice { inset: 112px auto auto 50%; }
+}

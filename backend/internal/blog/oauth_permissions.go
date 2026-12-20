@@ -19,6 +19,8 @@ var oauthPermissions = []oauthPermission{
 	{"content:draft", "Create and edit drafts", "Create new drafts, edit existing drafts, and stage or discard unpublished changes to live posts. Does not allow publishing, changing the live version, or deleting posts."},
 	{"content:publish", "Publish and delete content", "Publish, unpublish, change live or archived posts, archive, restore, and permanently delete posts. Draft editing is a separate permission."},
 	{"media:write", "Upload media", "Add images, videos, audio and source documents to the publication’s media libraries."},
+	{"design:draft", "Prepare and preview designs", "Read publication designs and history, prepare changes, inspect published content and create or revoke private preview links. Cannot change the live site."},
+	{"design:publish", "Publish and restore designs", "Make prepared designs live and restore previous designs. Does not grant access to SEO, reader data or account settings."},
 	{"settings:manage", "Change publication design and SEO", "Read and change publication settings, layouts, branding, templates, and search and sharing metadata."},
 	{"administration:manage", "Manage readers and services", "Access reader and subscriber data, moderate conversations, manage email and account settings, view analytics, and use paid AI services. Does not grant content, media upload, design, or credential management access."},
 }
@@ -153,7 +155,27 @@ var assetOAuthPermissions = map[string]string{
 	"GET /api/settings/simplified": "settings:manage", "PUT /api/settings/simplified": "settings:manage",
 }
 
+var designOAuthPermissions = map[string]string{
+	"POST /api/settings/design/import":         "design:draft",
+	"POST /api/settings/design/export":         "design:draft",
+	"POST /api/settings/design/assets":         "design:draft",
+	"GET /api/settings/design/assets":          "design:draft",
+	"GET /api/settings/design":                 "design:draft",
+	"POST /api/settings/design/validate":       "design:draft",
+	"POST /api/settings/design/canvas":         "design:draft",
+	"GET /api/settings/design/history":         "design:draft",
+	"GET /api/settings/design/inspect":         "design:draft",
+	"POST /api/settings/design/prepare":        "design:draft",
+	"POST /api/settings/design/preview":        "design:draft",
+	"DELETE /api/settings/design/preview/{id}": "design:draft",
+	"POST /api/settings/design/publish":        "design:publish",
+	"POST /api/settings/design/restore":        "design:publish",
+}
+
 func explicitOAuthPermission(pattern string) string {
+	if permission := designOAuthPermissions[pattern]; permission != "" {
+		return permission
+	}
 	if oauthReviewRoute(pattern) {
 		return "review:assigned"
 	}
@@ -175,7 +197,7 @@ func oauthRoutePermission(pattern string) string {
 		return "content:write"
 	case "POST /api/media/images", "DELETE /api/media/images/{id}", "POST /api/media/covers", "POST /api/media/videos", "POST /api/media/audio", "POST /api/media/models", "POST /api/media/preview":
 		return "media:write"
-	case "GET /api/settings", "PUT /api/settings", "GET /api/settings/templates", "GET /api/settings/design", "PUT /api/settings/design", "POST /api/settings/design/validate", "GET /api/settings/seo", "PUT /api/settings/seo":
+	case "GET /api/settings", "PUT /api/settings", "GET /api/settings/templates", "PUT /api/settings/design", "GET /api/settings/seo", "PUT /api/settings/seo":
 		return "settings:manage"
 	}
 	if strings.Contains(pattern, " /api/tokens") || strings.Contains(pattern, " /api/oauth") {
@@ -191,6 +213,9 @@ func oauthRoutePermission(pattern string) string {
 func oauthRouteAllowed(scopes []string, pattern string) bool {
 	if pattern == "GET /api/analytics/reaction-map" || pattern == "PATCH /api/comments/{id}/pin" {
 		return hasOAuthScope(scopes, "content:draft") || hasOAuthScope(scopes, "content:publish") || hasOAuthScope(scopes, "administration:manage")
+	}
+	if designOAuthPermissions[pattern] != "" && hasOAuthScope(scopes, "settings:manage") {
+		return true
 	}
 	permission := oauthRoutePermission(pattern)
 	if permission == "content:write" {

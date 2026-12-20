@@ -14,7 +14,10 @@ export default function GuideProgress({ id, revision, children }: { id: string; 
   const trigger = useRef<HTMLButtonElement>(null);
   const auth = useCommentAuth();
   const progress = useGuideCompanion(root, id, revision, auth);
-  const [pinned, setPinned] = useState(true);
+  const [pinned, setPinned] = useState(() => {
+    const page = document.getElementById("public-root");
+    return !page || getComputedStyle(page).getPropertyValue("--guide-start").trim() !== "collapsed";
+  });
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [suppressed, setSuppressed] = useState(false);

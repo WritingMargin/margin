@@ -2,6 +2,7 @@ import { Sparkles, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { AdminController } from "./useAdminController";
 type Props = {
+  duration?: number;
   state: Pick<
     AdminController,
     | "conflicts"
@@ -13,7 +14,7 @@ type Props = {
     | "setNotice"
   >;
 };
-export default function AdminNotice({ state }: Props) {
+export default function AdminNotice({ state, duration = 30000 }: Props) {
   const { notice, noticeVersion, publishedNoticeId, post, openAI, setNotice, conflicts } =
     state;
   const [hovered, setHovered] = useState(false);
@@ -21,9 +22,9 @@ export default function AdminNotice({ state }: Props) {
   useEffect(() => {
     // Keep draft recovery available until the author acts or dismisses it.
     if (!notice || hovered || focused || conflicts.canUndo) return;
-    const timer = window.setTimeout(() => setNotice(""), 30000);
+    const timer = window.setTimeout(() => setNotice(""), duration);
     return () => window.clearTimeout(timer);
-  }, [notice, noticeVersion, hovered, focused, conflicts.canUndo, setNotice]);
+  }, [notice, noticeVersion, hovered, focused, conflicts.canUndo, setNotice, duration]);
   if (!notice) return null;
   return (
     <div role="status" className="notice"

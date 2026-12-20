@@ -7,6 +7,7 @@ export interface InnerTab<Value extends string> {
   label: string;
   shortLabel?: string;
   count?: number;
+  disabled?: boolean;
 }
 
 export default function InnerTabs<Value extends string>({
@@ -30,12 +31,14 @@ export default function InnerTabs<Value extends string>({
   const prefix = idPrefix ?? generatedId;
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   function keydown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const enabled = tabs.flatMap((tab, position) => tab.disabled ? [] : [position]);
+    const current = enabled.indexOf(index);
+    if (current < 0) return;
     let next: number;
-    if (event.key === "ArrowLeft")
-      next = (index - 1 + tabs.length) % tabs.length;
-    else if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
-    else if (event.key === "Home") next = 0;
-    else if (event.key === "End") next = tabs.length - 1;
+    if (event.key === "ArrowLeft") next = enabled.at(current - 1)!;
+    else if (event.key === "ArrowRight") next = enabled[(current + 1) % enabled.length];
+    else if (event.key === "Home") next = enabled[0];
+    else if (event.key === "End") next = enabled.at(-1)!;
     else return;
     event.preventDefault();
     onChange(tabs[next].value);
@@ -56,6 +59,7 @@ export default function InnerTabs<Value extends string>({
             }}
             type="button"
             role="tab"
+            disabled={tab.disabled}
             id={`${prefix}-${tab.value}`}
             aria-label={
               tab.count === undefined

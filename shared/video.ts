@@ -111,6 +111,8 @@ const players = new Map<string, (url: URL) => VideoSource | undefined>([
 /** Only known player hosts become iframes. Other hosts must supply actual media files. */
 export function resolveVideo(value: string): VideoSource | undefined {
   const local = value.trim();
+  if (/^\/api\/public\/design-assets\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(mp4|webm)$/.test(local))
+    return { kind: "video", provider: "Margin", src: local };
   if (/^\/api\/public\/videos\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(previewMediaBase(local)))
     return { kind: "video", provider: "Margin", src: local };
   let url: URL;

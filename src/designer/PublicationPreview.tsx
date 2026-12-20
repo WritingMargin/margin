@@ -8,13 +8,15 @@ import DesignCommentPreview from "./DesignCommentPreview";
 import Select from "../components/Select";
 import type { PublicationPreviewContent } from "./usePublicationPreview";
 
-export function PreviewPostChoice({ content }: { content: PublicationPreviewContent }) {
+export function PreviewPostChoice({ content, compact }: {
+  content: Pick<PublicationPreviewContent, "posts" | "selectedSlug" | "select">;
+  compact?: boolean;
+}) {
   if (!content.posts.length) return null;
-  return <label className="preview-post-choice">Preview content
-    <Select value={content.selectedSlug} onChange={event => content.select(event.target.value)}>
-      {content.posts.map(post => <option value={post.slug} key={post.id}>{post.title}</option>)}
-    </Select>
-  </label>;
+  const choice = <Select aria-label="Preview content" value={content.selectedSlug} onChange={event => content.select(event.target.value)}>
+    {content.posts.map(post => <option value={post.slug} key={post.id}>{post.title}</option>)}
+  </Select>;
+  return compact ? choice : <label className="preview-post-choice">Preview content{choice}</label>;
 }
 
 export default function PublicationPreview({ theme, section, content, onNavigate }: { theme: Theme; section: DesignSection; content: PublicationPreviewContent; onNavigate?: (section: DesignSection) => void }) {

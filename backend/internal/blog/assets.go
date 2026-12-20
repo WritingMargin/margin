@@ -10,6 +10,7 @@ import (
 
 func (a *App) assetRoutes() {
 	a.brandingRoutes()
+	a.mux.HandleFunc("GET /api/public/design-assets/{id}", a.readDesignAsset)
 	a.mux.HandleFunc("POST /api/media/models", a.uploadDiagramAsset)
 	a.mux.HandleFunc("GET /api/public/models/{id}", a.readDiagramAsset)
 	a.mux.HandleFunc("POST /api/settings/logo", a.uploadLogo)

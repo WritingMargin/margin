@@ -25,6 +25,7 @@ func validHomepagePagination(row Row) {
 }
 
 type homepageResult struct {
+	collectionPages url.Values
 	HeroPosts       []Row          `json:"heroPosts,omitempty"`
 	Featured        []Row          `json:"featured"`
 	IncludeFeatured bool           `json:"-"`
@@ -44,6 +45,9 @@ type homepageResult struct {
 func (h homepageResult) Offset() int { return (h.Page - 1) * h.PageSize }
 func (h homepageResult) URL(page int) string {
 	values := url.Values{}
+	for key, items := range h.collectionPages {
+		values[key] = items
+	}
 	if page > 1 {
 		values.Set("page", strconv.Itoa(page))
 	}
@@ -85,11 +89,11 @@ func homepagePageNumber(r *http.Request) int {
 func (a *App) homepageData(r *http.Request, theme Row) homepageResult {
 	design := object(theme["homepage"])
 	selectedTags := homepageSelectedTags(r)
-	h := homepageResult{Featured: []Row{}, IncludeFeatured: !homepageHasFeatured(design) || design.yes("includeFeaturedInFeed"), Posts: []Row{}, Page: homepagePageNumber(r), PageSize: int(design["pageSize"].(float64)), Query: strings.TrimSpace(r.URL.Query().Get("q")), SelectedTags: selectedTags}
+	h := homepageResult{Featured: []Row{}, IncludeFeatured: includeFeaturedPosts(theme, design), Posts: []Row{}, Page: homepagePageNumber(r), PageSize: int(design["pageSize"].(float64)), Query: strings.TrimSpace(r.URL.Query().Get("q")), SelectedTags: selectedTags}
 	if len(selectedTags) > 0 {
 		h.Tag = selectedTags[0]
 	}
-	if _, composed := design["sections"]; composed {
+	if _, composed := design["sections"]; composed && !studioHomeEnabled(theme) {
 		h.HeroPosts = a.homepageHeroPosts(r)
 	}
 	terms := searchQuery(r)
@@ -97,7 +101,9 @@ func (a *App) homepageData(r *http.Request, theme Row) homepageResult {
 	if h.Query != "" {
 		return a.homepageSearch(r, h, terms)
 	}
-	h.Featured = a.homepageFeatured(r, h.SelectedTags)
+	if !studioHomeEnabled(theme) {
+		h.Featured = a.homepageFeatured(r, h.SelectedTags)
+	}
 	query, args := a.homepageWhere(h.SelectedTags, !h.IncludeFeatured)
 	count := first(a.DB.Must(r.Context(), "SELECT COUNT(*) AS total FROM posts"+query, args...))
 	h.Total, _ = strconv.Atoi(fmt.Sprint(count["total"]))

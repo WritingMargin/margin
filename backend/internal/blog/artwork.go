@@ -13,7 +13,7 @@ func validArtwork(row Row) {
 	}
 	stringField(row, "artworkEmoji", 0, 32, false)
 	image := stringField(row, "artworkImage", 0, 2048, false)
-	if image != "" && !httpURL(image) && !logoRE.MatchString(image) {
+	if image != "" && !httpURL(image) && !logoRE.MatchString(image) && !designAssetRE.MatchString(image) {
 		fail(400, "artworkImage: invalid URL")
 	}
 }

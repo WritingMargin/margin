@@ -6,6 +6,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 )
 
@@ -129,18 +130,29 @@ func (a *App) logout(w http.ResponseWriter, r *http.Request) {
 }
 func (a *App) settings(ctx context.Context) Row {
 	row := first(a.DB.Must(ctx, "SELECT theme FROM settings WHERE id=1"))
-	return parseTheme(row["theme"])
+	return a.compatibleDesign(ctx, parseTheme(row["theme"]))
 }
 func (a *App) publicSettings(w http.ResponseWriter, r *http.Request) {
-	send(w, 200, a.publicTheme(r))
+	send(w, 200, readerTheme(a.publicTheme(r)))
 }
 func (a *App) readSettings(w http.ResponseWriter, r *http.Request) {
-	send(w, 200, a.settings(r.Context()))
+	base := a.liveDesign(r.Context())
+	w.Header().Set("ETag", `"`+base.revision+`"`)
+	send(w, 200, base.theme)
 }
 func (a *App) saveSettings(w http.ResponseWriter, r *http.Request) {
-	theme := validTheme(body(w, r))
-	a.DB.Must(r.Context(), "INSERT INTO settings(id,theme) VALUES(1,$1) ON CONFLICT(id) DO UPDATE SET theme=EXCLUDED.theme", encode(theme))
-	send(w, 200, theme)
+	base := a.replacementBase(r.Context())
+	if match := r.Header.Get("If-Match"); match != "" && match != `"`+base.revision+`"` && match != base.revision {
+		a.designConflict(w, r, strings.Trim(match, `"`))
+		return
+	}
+	theme := body(w, r)
+	// Old clients do not know about studio. Removing the layout is explicit
+	// via the revision-checked merge patch endpoint.
+	if _, ok := theme["studio"]; !ok && base.theme["studio"] != nil {
+		theme["studio"] = base.theme["studio"]
+	}
+	a.commitDesign(w, r, base, validTheme(theme), "legacy")
 }
 func post(row Row) Row {
 	return Row{"coverMode": lookString(row, "cover_mode", "player"), "contentType": postContentType(row), "tableOfContents": lookString(row, "toc", "off"), "featured": row.yes("featured"), "id": row["id"], "title": row["title"], "slug": row["slug"], "excerpt": row["excerpt"], "status": row["status"], "tags": row["tags"], "cover": row["cover"], "seo": row["seo"], "createdAt": row["created_at"], "updatedAt": row["updated_at"], "revision": row["revision"]}
