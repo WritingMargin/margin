@@ -11,6 +11,7 @@ export type Citation = {
   quote: string;
   page: string;
   rect: string;
+  kind?: "paper";
 };
 export const documentPath = /^\/api\/public\/documents\/[a-f0-9-]{36}$/;
 export function citationURL(raw: string): string {

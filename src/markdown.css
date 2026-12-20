@@ -1,3 +1,25 @@
+@import "katex/dist/katex.min.css";
+
+.markdown-body .md-equation {
+  max-width: 100%;
+  overflow-x: auto;
+  margin-block: 1.4em;
+  padding-block: 0.4em;
+}
+.markdown-body .md-equation .katex-display {
+  min-width: max-content;
+  margin: 0;
+}
+.markdown-body .md-inline-equation {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: middle;
+  overflow-x: auto;
+}
+.markdown-body .katex {
+  letter-spacing: normal;
+  font-size: 1.1em;
+}
 .markdown-body {
   font-family: var(--article-font, "Lora", Georgia, serif);
   max-width: var(--article-width, 720px);

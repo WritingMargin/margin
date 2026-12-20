@@ -29,6 +29,34 @@ Choose **New** in the workspace or content list, then select your publication’
 
 Guides are standalone pages with heading navigation. A new guide starts with a left table of contents; change its placement in Post details. Local backups keep new drafts of each type separately, and revision restoration and conflict review preserve the content type. Existing content remains an article. API clients use `contentType: "article" | "guide"`.
 
+## Import a LaTeX paper
+
+Choose **Insert → Import LaTeX**, type `/latex` and choose **Import LaTeX**, or drop a `.zip`, `.tex` or `.latex` file onto the writer’s pad. Try the [diffusion project](../examples/latex/diffusion.zip) or the [single-file pendulum example](../examples/latex/pendulum.tex).
+
+Margin converts the manuscript in your browser. In a new, empty, untitled draft, `\title{…}` sets the title and generates the slug. In an existing draft the title becomes a heading and the paper is inserted at the cursor. Check the draft before publishing.
+
+The import supports author text, abstracts, sections, emphasis, lists, simple tables, links, inline math, display equations and aligned calculations. The first row of a rectangular `tabular` becomes the table header. Equations use KaTeX, including `\ce{…}` for chemistry. Choose **Edit LaTeX** on a paragraph or **Edit Equation** on a display formula to change its source. Use **Insert → Equation** to add another formula.
+
+LaTeX files can use `$x$`, `\(x\)`, `$$x$$` or `\[x\]`. In the converted Markdown, inline math uses paired double dollars such as `$$x^2$$` so ordinary prices keep their meaning. Display equations use fenced `math` blocks. Readers see typeset equations on the blog and in the print view. RSS retains the formula source.
+
+### Import a ZIP project
+
+Export the source ZIP from your LaTeX editor or zip the project folder with its relative paths intact. Include the manuscript, chapter files, figures, bibliography and any local macro files. Margin selects the document containing `\begin{document}`. If several files are complete documents, name the intended one `main.tex` and place it at the archive root.
+
+- **Manuscript.** Margin follows local `\input`, `\include`, `\subfile`, `\import` and `\subimport` commands. It checks paths relative to the main file and the including file.
+- **Figures.** Margin resolves `\includegraphics` and `\graphicspath`, uploads referenced images to the publication's media library and reuses repeat uploads within the import. PNG, JPEG, GIF and WebP are supported. SVG and PDF figures become PNG images. A PDF uses its first page unless you specify `page=2` or another page. Check cropping, placement, captions and alt text before publishing.
+- **References.** Include the `.bib` files named in `\bibliography` or `\addbibresource`. If neither is present, Margin checks the project's `.bib` files. Common citation commands such as `\cite`, `\citep`, `\citet` and `\parencite` become numbered citations linked to a **References** section. Entries link to their DOI or web address when available. Only cited entries appear unless you use `\nocite` or `\nocite{*}`. Check the numbering after editing or moving references.
+- **Compiled references.** For custom BibTeX styles, include the generated UTF-8 `.bbl` in the ZIP. Margin checks an explicit `\input{file.bbl}` first, then a file matching the manuscript name (e.g. `main.bbl`), then `output.bbl`, then a single remaining `.bbl`. It reads `\bibitem` entries inside `thebibliography`, preserving order, labels, punctuation, common emphasis and links. Only requested entries appear. Missing entries fall back to the `.bib` file. Include the `.bib` for Biber projects because Biber's data format is different. Regenerate the `.bbl` after changing references.
+- **Custom commands.** Margin expands `\newcommand`, `\renewcommand`, `\providecommand`, `\DeclareRobustCommand`, `\DeclareMathOperator` and simple `\def` definitions, including numbered arguments and optional defaults. Put definitions in the manuscript, an included file or a local `.sty` or `.cls` file. The expanded text and equations remain editable.
+
+The **import summary** above the article counts section headings, equations that rendered, figure placements and references. Review warnings about missing files, unresolved citations, unsupported formatting or formulas kept as source. Margin reads the ZIP locally and uploads referenced figures. If a figure upload fails, the draft stays unchanged. Earlier successful uploads may remain private in the library. Margin does not execute TeX, `.bst` styles or scripts, or fetch remote project files.
+
+To share the exact typeset version, choose **Attach original PDF** in the summary. If the ZIP includes a PDF beside the main manuscript with the same base name or named `output.pdf`, you can attach it directly or choose a different PDF. Margin excludes files used as figures from this suggestion. The original PDF is optional and uploads only when selected. The limit is 20 MB. A failed attachment leaves the imported article intact.
+
+Margin adds **View original paper (PDF)** at the end of the article. Readers can open the full document in Margin's PDF viewer. Remove the citation block to detach it. The document is public only while a published post references it.
+
+Use UTF-8 source files. A standalone file can be up to 512 KiB. A ZIP can be up to 32 MiB with 512 entries and 64 MiB expanded, including up to 4 MiB of source text. The combined manuscript can contain up to 1.5 million characters and 128 figure placements. Each figure can be up to 10 MiB. Password-protected ZIPs, symbolic links and archive entries with absolute or parent-directory paths are rejected.
+
 ## Table of contents
 
 In the post editor, open **Post details → Article navigation** and enable **Table of contents**. Choose **Above the article**, **Left sidebar**, or **Right sidebar**, then save the post. The choice is per post and appears in both editor/designer previews and the published article. Sidebars stack above the text on narrow screens. Every Markdown heading has a section link, including when the contents panel is off. Use the # beside a heading to open its section, or right-click it to copy its address. Links use the heading text, so inserting an unrelated heading keeps existing section addresses. Repeated headings get numbered suffixes. Renaming the linked heading changes its address. The reader view uses the same section IDs. RSS section links open the public article. No contents box appears when the post has no headings.

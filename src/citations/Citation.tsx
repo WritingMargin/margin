@@ -10,6 +10,10 @@ import { ReviewInviteContext } from "./review-context";
 import { sitePath } from "../base-path";
 import "./citations.css";
 
+function originalPaper(source: Source) {
+  return source.kind === "paper" && documentPath.test(source.url);
+}
+
 export default function Citation({
   source,
   children,
@@ -94,6 +98,12 @@ export default function Citation({
     };
   }, [open, expanded]);
   if (!href) return <>{children}</>;
+  if (originalPaper(source)) {
+    return <a className="original-paper" href={href} target="_blank" rel="noopener noreferrer">
+      {children} <ArrowUpRight size={15} aria-hidden="true" />
+      <span className="sr-only"> (opens in a new tab)</span>
+    </a>;
+  }
   const host = documentPath.test(source.url)
     ? "PDF document"
     : new URL(source.url).hostname;

@@ -32,5 +32,6 @@ button,.download{border:1px solid #ccc;border-radius:6px;padding:10px 16px;backg
 {{.Content}}
 <footer class="source">Originally published at <a href="{{.Canonical}}">{{.Canonical}}</a></footer>
 </article></main>
+{{if .MathScript}}<script type="module" nonce="{{.Nonce}}" src="{{.MathScript}}"></script>{{end}}
 <script nonce="{{.Nonce}}">const button=document.getElementById('save-pdf');button.hidden=false;button.setAttribute('aria-describedby','pdf-help');button.addEventListener('click',()=>window.print());{{if .AutoPrint}}window.addEventListener('load',()=>window.print(),{once:true});{{end}}</script>
 </body></html>

@@ -8,10 +8,10 @@ import {
 } from "../../shared/citations";
 import { tagAttributes } from "../../shared/content-tags";
 import { api } from "../api";
-import { mediaPath, sitePath } from "../base-path";
+import { uploadDocument, type SourceDocument as Document } from "./upload-document";
+import { mediaPath } from "../base-path";
 import "./pdf.css";
 const PdfPage = lazy(() => import("./PdfPage"));
-type Document = { id: string; title: string; url: string };
 export default function CitationPicker({
   onInsert,
   text,
@@ -42,25 +42,10 @@ export default function CitationPicker({
   }, []);
   async function upload(file?: File) {
     if (!file) return;
-    if (file.size > 20 * 1024 * 1024) {
-      setError("Choose a PDF up to 20 MB.");
-      return;
-    }
     setBusy(true);
     setError("");
     try {
-      const response = await fetch(
-        sitePath(
-          `/api/media/documents?title=${encodeURIComponent(file.name.slice(0, 250))}`,
-        ),
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/pdf" },
-          body: file,
-        },
-      );
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "The upload failed.");
+      const result = await uploadDocument(file);
       setDocuments((previous) => [result, ...previous]);
       update({ url: result.url, title: result.title, page: "1", rect: "" });
     } catch (cause) {

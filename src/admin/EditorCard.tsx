@@ -3,6 +3,7 @@ import { contentTypeLabel, themeForContentType } from "../../shared/content-type
 import { Code2, MessageSquareQuote, Plus, ScanText } from "lucide-react";
 import MediaMenu from "../editor/MediaMenu";
 import FormattingToolbar from "../editor/FormattingToolbar";
+import ImportSummary from "../editor/ImportSummary";
 import WriterPad from "../editor/WriterPad";
 import { useImageDrop } from "../editor/useImageDrop";
 import ComponentShelf from "../editor/ComponentShelf";
@@ -50,14 +51,23 @@ export default function EditorCard({ state }: Props) {
   const { post, setModal, openAI, editor, change } = state;
   const [formatSlot, setFormatSlot] = useState<HTMLDivElement | null>(null);
   const [shelfOpen, setShelfOpen] = useState(false);
+  const latexPicker = useRef<HTMLInputElement>(null);
   const drop = useImageDrop({
     editorRef: editor,
     mediaDefaults: media.defaults,
     value: post.content || "",
-    onChange: (content) => change({ content }),
+    useFileTitle: !post.id && post.title === "Untitled",
+    onChange: (content, title) => {
+      if (!title) return change({ content });
+      const slug = slugify(title).slice(0, 180).replace(/-$/, "") || post.slug;
+      change({ title, slug, content });
+    },
   });
   useEffect(() => {
-    setCatalogActionHandler((action) => editor.current?.insertDraftComponent?.(action));
+    setCatalogActionHandler((action) => {
+      if (action === "latex") latexPicker.current?.click();
+      else editor.current?.insertDraftComponent?.(action);
+    });
     return () => setCatalogActionHandler(null);
   }, [editor]);
   function focusBody() {
@@ -74,6 +84,14 @@ export default function EditorCard({ state }: Props) {
   }
   return (
     <section className="editor-card writer-pad-card">
+      <input
+        hidden type="file" ref={latexPicker} accept=".tex,.latex,.zip" aria-label="Import LaTeX file"
+        onChange={event => {
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = "";
+          if (file) drop.importLatex(file);
+        }}
+      />
       <FormattingToolbar>
         <div className="pad-format-slot" ref={setFormatSlot} />
         <span className="pad-divider" />
@@ -102,7 +120,7 @@ export default function EditorCard({ state }: Props) {
         </button>}
         <button
           className={`pad-insert-toggle${shelfOpen ? " is-open" : ""}`}
-          title="Charts, polls, callouts, tabs and more"
+          title="Import LaTeX, add equations, charts, polls and more"
           aria-label="Insert a component"
           aria-expanded={shelfOpen}
           aria-controls="component-shelf"
@@ -111,6 +129,12 @@ export default function EditorCard({ state }: Props) {
           <Plus size={16} aria-hidden="true" /> Insert
         </button>
       </FormattingToolbar>
+      {drop.reports.length > 0 && <div className="latex-imports">
+        {drop.reports.map(report => (
+          <ImportSummary key={report.id} report={report} attach={drop.attachPaper}
+            dismiss={() => drop.dismissReport(report.id)} />
+        ))}
+      </div>}
       <div className="pad-row">
         {shelfOpen && <ComponentShelf editor={editor} onClose={() => setShelfOpen(false)} />}
         <div

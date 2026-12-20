@@ -104,3 +104,14 @@ func TestCitationEscapingAndMountedLinks(t *testing.T) {
 		t.Fatalf("duplicate document refs: %v", ids)
 	}
 }
+
+func TestCitationOriginalPaper(t *testing.T) {
+	const id = "12345678-1234-1234-1234-123456789abc"
+	tag := `[Citation url="/api/public/documents/` + id + `" kind="paper" title="Original paper"]View original paper (PDF)[/Citation]`
+	if ids := citationDocumentIDs("## References\n\n1. A study.\n\n" + tag); len(ids) != 1 || ids[0] != id {
+		t.Fatalf("missing original paper from published documents: %v", ids)
+	}
+	if rendered := rssMarkdown(tag, "https://blog.example/post/study"); !strings.Contains(rendered, "/sources/"+id+"?page=1") {
+		t.Fatalf("missing PDF viewer URL: %s", rendered)
+	}
+}

@@ -4,6 +4,8 @@ import { expandCitations } from "../shared/citations";
 import ReactMarkdown from "react-markdown";
 import rehypeSanitize from "rehype-sanitize";
 import remarkDirective from "remark-directive";
+import remarkMath from "remark-math";
+import { mathOptions } from "./markdown/math";
 import remarkGfm from "remark-gfm";
 import { expandContentTags } from "../shared/content-tags";
 import fontMarkup from "../shared/font-markup";
@@ -27,6 +29,7 @@ export default function Markdown({ content, tableOfContents, contentsDesign, flo
       <ReactMarkdown
         remarkPlugins={[
           remarkGfm,
+          [remarkMath, mathOptions],
           remarkDirective,
           fontMarkup,
           styledDirectives,

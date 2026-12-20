@@ -4,6 +4,8 @@ import {
   Box,
   Boxes,
   Columns2,
+  FileUp,
+  Sigma,
   Image,
   ListChecks,
   MapPinned,
@@ -21,7 +23,7 @@ import { tabsExample } from "../../../shared/tabs";
  * pad and the "/" menu. Items with `source` insert directly; items with
  * `action` open an existing picker (media library, tabs builder, all blocks).
  */
-export type CatalogAction = "media" | "tabs" | "blocks";
+export type CatalogAction = "latex" | "media" | "tabs" | "blocks";
 
 export type CatalogItem = {
   id: string;
@@ -37,6 +39,8 @@ export type CatalogItem = {
 export const componentCatalog: CatalogItem[] = [
   { id: "media", label: "Image or video", hint: "From your media library", group: "Media", icon: Image, keywords: "image photo picture video upload media", action: "media" },
   { id: "callout", label: "Callout", hint: "A note readers shouldn't miss", group: "Writing", icon: Megaphone, keywords: "callout note tip warning", source: () => '[Callout tone="note"]\nWrite something worth noticing.\n[/Callout]' },
+  { id: "latex", label: "Import LaTeX", hint: "Add a .tex, .latex or ZIP project", group: "Writing", icon: FileUp, keywords: "import tex latex science paper file zip project bibtex", action: "latex" },
+  { id: "equation", label: "Equation", hint: "Typeset a LaTeX formula", group: "Writing", icon: Sigma, keywords: "equation math latex formula science", source: () => "```math\nE = mc^2\n```" },
   { id: "checklist", label: "Checklist", hint: "Steps readers can tick off", group: "Writing", icon: ListChecks, keywords: "checklist todo steps tasks", source: () => checklistExample() },
   { id: "tabs", label: "Tabs", hint: "Group content into tabs", group: "Writing", icon: Columns2, keywords: "tabs panels", source: () => tabsExample() },
   { id: "divider", label: "Divider", hint: "A quiet break", group: "Writing", icon: Minus, keywords: "divider separator line break", source: () => "[Divider]" },

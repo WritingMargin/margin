@@ -1,0 +1,43 @@
+\documentclass{article}
+\usepackage{amsmath}
+\title{Why a longer pendulum swings more slowly}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A pendulum four times as long takes twice as long to complete a swing.
+We can predict the change without knowing the mass of the bob.
+\end{abstract}
+
+\section{From motion to period}
+For a small angle $\theta$ in radians, $\sin\theta \approx \theta$.
+With a light string of length \(L\) and gravitational acceleration \(g\),
+the equation of motion becomes
+\begin{equation}
+  \frac{d^2\theta}{dt^2} + \frac{g}{L}\theta = 0.
+\end{equation}
+
+The angular frequency and period are
+\begin{align*}
+  \omega &= \sqrt{\frac{g}{L}}, \\
+  T &= \frac{2\pi}{\omega} = 2\pi\sqrt{\frac{L}{g}}.
+\end{align*}
+
+\section{Predicted periods}
+Using $g = 9.81\,\mathrm{m/s^2}$ gives the following predictions.
+
+\begin{tabular}{lr}
+Length (m) & Period (s) \\
+\hline
+0.25 & 1.00 \\
+0.50 & 1.42 \\
+1.00 & 2.01 \\
+\end{tabular}
+
+\section{Try the comparison}
+\begin{enumerate}
+\item Keep the starting angle small and use the same bob each time.
+\item Time ten complete swings and divide by ten.
+\item Compare the measured period with the prediction for each length.
+\end{enumerate}
+\end{document}

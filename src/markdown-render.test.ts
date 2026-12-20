@@ -29,6 +29,13 @@ test("article rendering preserves nested layouts, fonts, media, and sanitization
     const { default: Markdown } = await import(pathToFileURL(outfile).href);
     const render = (content: string) =>
       renderToStaticMarkup(createElement(Markdown, { content }));
+    const scientific = render("Speed $$v_0$$.\n\n```math\n\\frac{1}{2}mv^2\n```");
+    assert.match(scientific, /class="md-inline-equation"/);
+    assert.match(scientific, /class="katex-display"/);
+    assert.equal(scientific.match(/<math /g)?.length, 2);
+    assert.doesNotMatch(render("Between $5 and $10. `$$x$$`"), /katex/);
+    assert.doesNotMatch(render("$$\\href{javascript:alert(1)}{x}$$"), /<a |<script/);
+    assert.match(render("$$\\unknown{value}$$"), /<code[^>]*>\\unknown\{value\}/);
     const layout = render(`[Columns columns="2"]
 [Column]
 [Font="Caveat"]A handwritten **explanation**[/Font]

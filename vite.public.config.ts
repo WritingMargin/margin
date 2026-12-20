@@ -43,7 +43,7 @@ export default defineConfig({
     assetsDir: "public-assets",
     manifest: "public-manifest.json",
     rollupOptions: {
-      input: ["src/public-entry.tsx", "src/citations/pdf-entry.tsx"],
+      input: ["src/public-entry.tsx", "src/citations/pdf-entry.tsx", "src/markdown/print-math.ts"],
     },
   },
 });

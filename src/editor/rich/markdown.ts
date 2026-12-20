@@ -1,5 +1,7 @@
 import { unified } from "unified";
 import remarkParse from "remark-parse";
+import remarkMath from "remark-math";
+import { mathOptions } from "../../markdown/math";
 import remarkGfm from "remark-gfm";
 import type { JSONContent } from "@tiptap/core";
 import { componentBlocks } from "./markdown-components";
@@ -17,7 +19,7 @@ import { expandCitations } from "../../../shared/citations";
  * is only editable through Code mode.
  */
 
-const parser = unified().use(remarkParse).use(remarkGfm);
+const parser = unified().use(remarkParse).use(remarkGfm).use(remarkMath, mathOptions);
 
 export const MARGIN_COMPONENT = "marginComponent";
 
@@ -134,6 +136,8 @@ export function importMarginMarkdownWithSources(source: string): ImportedMarkdow
 }
 
 const fallbackLabels: Record<string, string> = {
+  math: "Equation",
+  inlineMath: "LaTeX",
   table: "Table",
   html: "HTML",
   image: "Image",

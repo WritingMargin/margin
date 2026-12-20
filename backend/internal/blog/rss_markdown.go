@@ -13,6 +13,7 @@ import (
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/extension"
 	extast "github.com/yuin/goldmark/extension/ast"
+	"github.com/yuin/goldmark/parser"
 	"github.com/yuin/goldmark/renderer"
 	htmlrenderer "github.com/yuin/goldmark/renderer/html"
 	"github.com/yuin/goldmark/text"
@@ -310,7 +311,11 @@ func rssCheckbox(w util.BufWriter, _ []byte, node ast.Node, entering bool) (ast.
 var rssEscapedMarker = regexp.MustCompile(`(?i)\[/?(?:Font|Highlight)|:[a-zA-Z][a-zA-Z0-9-]*`)
 
 func rssMarkdownEngine() goldmark.Markdown {
-	return goldmark.New(goldmark.WithExtensions(extension.GFM), goldmark.WithRendererOptions(htmlrenderer.WithUnsafe(), renderer.WithNodeRenderers(util.Prioritized(rssSkipHTML{}, 1))))
+	return goldmark.New(
+		goldmark.WithExtensions(extension.GFM),
+		goldmark.WithParserOptions(parser.WithInlineParsers(util.Prioritized(inlineEquation{}, 150))),
+		goldmark.WithRendererOptions(htmlrenderer.WithUnsafe(), renderer.WithNodeRenderers(util.Prioritized(rssSkipHTML{}, 1))),
+	)
 }
 
 func rssOverridesChildren(name string) bool {

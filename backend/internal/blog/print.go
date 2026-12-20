@@ -17,6 +17,7 @@ type printPage struct {
 	Title, Blog, Excerpt, Created, Tags, Cover, Canonical, Markdown, Nonce, Robots string
 	Byline                                                                         Row
 	Content                                                                        template.HTML
+	MathScript                                                                     string
 	AutoPrint                                                                      bool
 }
 
@@ -33,12 +34,15 @@ func (a *App) printArticle(w http.ResponseWriter, r *http.Request) {
 		Robots:    robotsDirective(true, !a.seoSettings(r.Context()).yes("indexing") || object(row["seo"]).yes("nofollow")),
 		AutoPrint: r.URL.Query().Get("download") == "pdf",
 	}
+	if strings.Contains(string(page.Content), `class="language-math"`) {
+		page.MathScript, _, _ = a.entryAssets("src/markdown/print-math.ts")
+	}
 	var output bytes.Buffer
 	must(printTemplate.Execute(&output, page))
 	a.recheckReadable(r.Context(), []Row{row})
 	readableHeaders(w, "text/html")
 	w.Header().Set("X-Robots-Tag", page.Robots)
-	w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'nonce-"+page.Nonce+"'; style-src 'unsafe-inline'; img-src http: https:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'nonce-"+page.Nonce+"' 'strict-dynamic'; style-src 'unsafe-inline'; img-src http: https:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'")
 	if r.Method != http.MethodHead {
 		_, _ = w.Write(output.Bytes())
 	}

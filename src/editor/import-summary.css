@@ -1,0 +1,53 @@
+.latex-imports {
+  flex: none;
+  max-height: 35vh;
+  overflow: auto;
+  background: #f6f8f3;
+  border-bottom: 1px solid #dbe2d5;
+}
+.latex-report {
+  position: relative;
+  margin: auto;
+  max-width: 780px;
+  padding: 14px 48px 14px 24px;
+  overflow-wrap: anywhere;
+  color: #475341;
+  font: 13px/1.6 var(--font-sans, system-ui, sans-serif);
+}
+.latex-report + .latex-report { border-top: 1px solid #dbe2d5; }
+.latex-report strong, .latex-report button, .latex-attach {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  vertical-align: middle;
+}
+.latex-report strong { color: #25472c; }
+.latex-report details { margin-top: 6px; color: #824e13; }
+.latex-report summary { cursor: pointer; font-weight: 600; }
+.latex-report ul { padding-left: 20px; margin: 2px 0; }
+.latex-report [role="alert"] { color: #a33328; }
+.latex-attach {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  gap: 8px;
+  font-size: 12px;
+}
+.latex-report button {
+  padding: 5px 9px;
+  background: white;
+  border: 1px solid #c9d3c1;
+  border-radius: 6px;
+  color: #34452f;
+  font: inherit;
+  cursor: pointer;
+}
+.latex-report button.latex-dismiss {
+  position: absolute;
+  top: 10px;
+  right: 8px;
+  background: transparent;
+  border-color: transparent;
+}
+.latex-report button:hover { background: #e7eddf; }
+.latex-report button:disabled { opacity: 0.6; cursor: default; }

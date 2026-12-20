@@ -70,7 +70,7 @@ async function main() {
       resolveDir: opt.repo, loader: 'tsx',
     },
     bundle: true, platform: 'browser', format: 'iife', jsx: 'automatic', minify: true,
-    loader: { '.woff': 'dataurl', '.woff2': 'dataurl' },
+    loader: { '.ttf': 'dataurl', '.woff': 'dataurl', '.woff2': 'dataurl' },
     define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env.BASE_URL': '"/"' },
     outfile: path.join(opt.out, 'article.js'), logLevel: 'warning',
   });

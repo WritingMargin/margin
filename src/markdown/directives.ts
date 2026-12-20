@@ -213,6 +213,7 @@ function citationProperties(node: Directive, attrs: Attributes) {
           quote: attrs.quote || "",
           page: attrs.page || "",
           rect: attrs.rect || "",
+          kind: attrs.kind === "paper" ? "paper" : undefined,
         }),
       },
     };

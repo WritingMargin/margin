@@ -182,3 +182,17 @@
   }
 }
 .citation-bubble .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+
+.markdown-body a.original-paper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.5em 0.9em;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  font: 600 0.85em/1.4 var(--font-sans, system-ui, sans-serif);
+  text-decoration: none;
+}
+.markdown-body a.original-paper:hover {
+  text-decoration: underline;
+}

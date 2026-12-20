@@ -2,6 +2,7 @@ import LinkCard from "../LinkCard";
 import AudioMedia from "../AudioMedia";
 import ContentsLayout from "./ContentsLayout";
 import Checklist, { ChecklistInput } from "../blocks/Checklist";
+import { typeset } from "./math";
 import CodeBlock from "../code/CodeBlock";
 import { codeNoWrap } from "../code/code-wrap";
 import SocialPostCard from "../social/SocialPostCard";
@@ -67,16 +68,17 @@ export const markdownComponents: Components = {
       </span>
     );
   },
+  code: ({ className, children }) =>
+    className === "language-math"
+      ? <Equation source={String(children)} />
+      : <code className={className}>{children}</code>,
   pre: ({ node, children }) => {
     const code = node?.children[0];
     if (code?.type === "element" && code.tagName === "code") {
       const classes = code.properties.className;
-      const language = Array.isArray(classes)
-        ? String(
-            classes.find((c) => String(c).startsWith("language-")) || "",
-          ).slice(9)
-        : "";
+      const language = codeLanguage(classes);
       const source = code.children.map(child => child.type === "text" ? child.value : "").join("").replace(/\n$/, "");
+      if (language === "math") return <Equation source={source} display />;
       if (blockLanguages.includes(language as BlockLanguage)) {
         return (
           <RichBlock language={language as BlockLanguage} source={source} />
@@ -105,6 +107,23 @@ export const markdownComponents: Components = {
     </div>
   ),
 };
+
+function codeLanguage(classes: unknown) {
+  if (!Array.isArray(classes)) return "";
+  return String(classes.find(c => String(c).startsWith("language-")) || "").slice(9);
+}
+
+function Equation({ source, display = false }: { source: string; display?: boolean }) {
+  const html = typeset(source, display);
+  if (!html) {
+    const code = <code title="Unsupported LaTeX. Showing source.">{source}</code>;
+    return display ? <pre>{code}</pre> : code;
+  }
+  // Only KaTeX output with trust disabled enters the DOM. Raw author HTML
+  // remains disabled in the surrounding Markdown.
+  const Tag = display ? "div" : "span";
+  return <Tag className={display ? "md-equation" : "md-inline-equation"} dangerouslySetInnerHTML={{ __html: html }} />;
+}
 
 type DivProps = ComponentProps<"div"> & ExtraProps;
 function MarkdownDiv(props: DivProps) {

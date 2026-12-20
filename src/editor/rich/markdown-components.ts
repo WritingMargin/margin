@@ -155,9 +155,13 @@ function tagComponent(source: string, rows: Line[], i: number): Match {
 /** Rich fenced blocks (chart, mermaid, scene, illustration, poll). */
 function fenceComponent(source: string, rows: Line[], i: number): Match {
   const fence = fenceInfo(rows[i].text);
-  if (!fence || !blockLanguages.includes(fence.language as BlockLanguage)) return undefined;
+  if (!fence) return undefined;
+  if (fence.language !== "math" && !blockLanguages.includes(fence.language as BlockLanguage)) return undefined;
   const close = closingLine(rows, i, (text) => closesFence(text, fence));
   if (close === null) return null;
+  if (fence.language === "math") {
+    return { block: blockFrom(source, rows, i, close, "Equation", "markdown"), last: close };
+  }
   const label =
     componentLabels[fence.language[0].toUpperCase() + fence.language.slice(1)] ?? fence.language;
   return { block: blockFrom(source, rows, i, close, label, fence.language), last: close };

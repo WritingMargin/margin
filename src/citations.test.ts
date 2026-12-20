@@ -33,6 +33,13 @@ test("real sanitized renderer retains crawlable citation links and escapes sourc
     assert.match(html, /Important <strong>words<\/strong>/);
     assert.match(html, /#:~:text=An%20exact%20quote%2C/);
     assert.doesNotMatch(html, /\[Citation|<script/);
+    const paper = citationTag({
+      ...source, kind: "paper", url: "/api/public/documents/12345678-1234-1234-1234-123456789abc", quote: "",
+    }, "View original paper (PDF)");
+    const attachment = renderToStaticMarkup(createElement(Markdown, { content: paper }));
+    assert.match(attachment, /class="original-paper"/);
+    assert.match(attachment, /href="\/sources\/12345678-1234-1234-1234-123456789abc\?page=1"/);
+    assert.doesNotMatch(attachment, /aria-haspopup|\[Citation/);
     const unsafe = renderToStaticMarkup(createElement(Markdown, { content: '[Citation url="javascript:alert(1)"]Keep literal[/Citation]' }));
     assert.doesNotMatch(unsafe, /class="citation-mark"/);
   } finally { await rm(dir, { recursive: true, force: true }); }

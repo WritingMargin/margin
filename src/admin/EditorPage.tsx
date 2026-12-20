@@ -98,7 +98,7 @@ function EditorWorkspace({ state }: { state: AdminController }) {
         )}
         <div className="editor-composition">
           <LivePostNotice state={state} />
-          <EditorCard state={state} />
+          <EditorCard key={state.post.id} state={state} />
         </div>
       </div>
     </>
