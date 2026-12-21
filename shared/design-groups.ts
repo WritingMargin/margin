@@ -28,7 +28,7 @@ export const designGroups = {
     header: { layout: "headerLayout", cover: "showCover", excerpt: "showExcerpt", dates: "showDates", topics: "showTags" },
     tableOfContents: "tableOfContents",
     body: { size: "bodySize", lineSpacing: "lineSpacing", measure: "measure", headings: "headingStyle", quotes: "quoteStyle" },
-    style: appearance,
+    style: { ...appearance, overrides: "styleOverrides" },
   },
   guide: {
     header: { layout: "headerLayout", cover: "showCover", excerpt: "showExcerpt", dates: "showDates", topics: "showTags" },
@@ -143,7 +143,7 @@ export const designGroupNotes: Record<string, string> = {
   "homepage.search": "Search visibility and position relative to topic filters.",
   "homepage.featured": "Featured stories: visibility, position, and inclusion in the regular feed.",
   article: "Article opening, reading experience, and appearance.",
-  "article.header": "Article opening layout and visible cover, summary, and metadata.",
+  "article.header": "Article opening layout, cover and metadata.",
   "article.body": "Reading width, text size, line spacing, headings, and quotes.",
   comments: "Conversation appearance, visibility, and form labels.",
   "comments.display": "Reader initials and dates on comments.",
@@ -156,6 +156,7 @@ for (const section of ["homepage", "article", "guide"]) {
   designGroupNotes[`${section}.style.typography`] = "Body and heading typefaces, plus heading size.";
   designGroupNotes[`${section}.style.border`] = "Border strength and corner radius in pixels.";
 }
+designGroupNotes["article.style.colors"] = "Omit a color to use the homepage color.";
 designGroupNotes["comments.style.border"] = "Comment border strength and corner radius in pixels.";
 
 for (const block of optionalDesignBlocks) designGroupNotes[block.path] += " Include this object to show it; omit it to hide it. {} uses default options.";

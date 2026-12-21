@@ -504,10 +504,169 @@
         "additionalProperties": false
       },
       "article": {
-        "$ref": "#/$defs/__schema175"
+        "type": "object",
+        "properties": {
+          "border": {
+            "$ref": "#/$defs/__schema165"
+          },
+          "radius": {
+            "$ref": "#/$defs/__schema166"
+          },
+          "headingFont": {
+            "$ref": "#/$defs/__schema167"
+          },
+          "headingScale": {
+            "$ref": "#/$defs/__schema168"
+          },
+          "spacing": {
+            "$ref": "#/$defs/__schema169"
+          },
+          "font": {
+            "$ref": "#/$defs/__schema170"
+          },
+          "width": {
+            "$ref": "#/$defs/__schema171"
+          },
+          "background": {
+            "$ref": "#/$defs/__schema172"
+          },
+          "text": {
+            "$ref": "#/$defs/__schema173"
+          },
+          "accent": {
+            "$ref": "#/$defs/__schema174"
+          },
+          "tableOfContents": {
+            "$ref": "#/$defs/__schema175"
+          },
+          "bodySize": {
+            "$ref": "#/$defs/__schema184"
+          },
+          "lineSpacing": {
+            "$ref": "#/$defs/__schema185"
+          },
+          "measure": {
+            "$ref": "#/$defs/__schema186"
+          },
+          "headingStyle": {
+            "$ref": "#/$defs/__schema187"
+          },
+          "quoteStyle": {
+            "$ref": "#/$defs/__schema188"
+          },
+          "headerLayout": {
+            "$ref": "#/$defs/__schema189"
+          },
+          "showDates": {
+            "$ref": "#/$defs/__schema190"
+          },
+          "showTags": {
+            "$ref": "#/$defs/__schema191"
+          },
+          "showCover": {
+            "$ref": "#/$defs/__schema192"
+          },
+          "showExcerpt": {
+            "$ref": "#/$defs/__schema193"
+          },
+          "styleOverrides": {
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/__schema194"
+            }
+          }
+        },
+        "required": [
+          "border",
+          "radius",
+          "font",
+          "width",
+          "showDates",
+          "showTags",
+          "showCover",
+          "showExcerpt"
+        ],
+        "additionalProperties": false
       },
       "guide": {
-        "$ref": "#/$defs/__schema175"
+        "type": "object",
+        "properties": {
+          "border": {
+            "$ref": "#/$defs/__schema165"
+          },
+          "radius": {
+            "$ref": "#/$defs/__schema166"
+          },
+          "headingFont": {
+            "$ref": "#/$defs/__schema167"
+          },
+          "headingScale": {
+            "$ref": "#/$defs/__schema168"
+          },
+          "spacing": {
+            "$ref": "#/$defs/__schema169"
+          },
+          "font": {
+            "$ref": "#/$defs/__schema170"
+          },
+          "width": {
+            "$ref": "#/$defs/__schema171"
+          },
+          "background": {
+            "$ref": "#/$defs/__schema172"
+          },
+          "text": {
+            "$ref": "#/$defs/__schema173"
+          },
+          "accent": {
+            "$ref": "#/$defs/__schema174"
+          },
+          "tableOfContents": {
+            "$ref": "#/$defs/__schema175"
+          },
+          "bodySize": {
+            "$ref": "#/$defs/__schema184"
+          },
+          "lineSpacing": {
+            "$ref": "#/$defs/__schema185"
+          },
+          "measure": {
+            "$ref": "#/$defs/__schema186"
+          },
+          "headingStyle": {
+            "$ref": "#/$defs/__schema187"
+          },
+          "quoteStyle": {
+            "$ref": "#/$defs/__schema188"
+          },
+          "headerLayout": {
+            "$ref": "#/$defs/__schema189"
+          },
+          "showDates": {
+            "$ref": "#/$defs/__schema190"
+          },
+          "showTags": {
+            "$ref": "#/$defs/__schema191"
+          },
+          "showCover": {
+            "$ref": "#/$defs/__schema192"
+          },
+          "showExcerpt": {
+            "$ref": "#/$defs/__schema193"
+          }
+        },
+        "required": [
+          "border",
+          "radius",
+          "font",
+          "width",
+          "showDates",
+          "showTags",
+          "showCover",
+          "showExcerpt"
+        ],
+        "additionalProperties": false
       },
       "comments": {
         "type": "object",
@@ -4032,155 +4191,47 @@
       "__schema175": {
         "type": "object",
         "properties": {
-          "border": {
-            "$ref": "#/$defs/__schema165"
+          "title": {
+            "description": "Panel heading. Empty hides it; omitted: On this page.",
+            "$ref": "#/$defs/__schema176"
           },
-          "radius": {
-            "$ref": "#/$defs/__schema166"
+          "style": {
+            "description": "Panel treatment. Omitted: outlined.",
+            "$ref": "#/$defs/__schema177"
           },
-          "headingFont": {
-            "$ref": "#/$defs/__schema167"
+          "numbered": {
+            "description": "Number links in reading order. Omitted: false.",
+            "$ref": "#/$defs/__schema178"
           },
-          "headingScale": {
-            "$ref": "#/$defs/__schema168"
+          "maxDepth": {
+            "description": "Deepest heading level included: 2 includes H1 and H2. Omitted: 6.",
+            "$ref": "#/$defs/__schema179"
           },
-          "spacing": {
-            "$ref": "#/$defs/__schema169"
-          },
-          "font": {
-            "$ref": "#/$defs/__schema170"
+          "sticky": {
+            "description": "Keep sidebars visible while scrolling on desktop. Omitted: true.",
+            "$ref": "#/$defs/__schema180"
           },
           "width": {
-            "$ref": "#/$defs/__schema171"
+            "description": "Desktop sidebar width in pixels. Omitted: 210.",
+            "$ref": "#/$defs/__schema181"
+          },
+          "radius": {
+            "description": "Panel corner radius in pixels. Omitted: 8.",
+            "$ref": "#/$defs/__schema182"
           },
           "background": {
-            "$ref": "#/$defs/__schema172"
+            "description": "Panel background. Omit for the style default.",
+            "$ref": "#/$defs/__schema183"
           },
           "text": {
-            "$ref": "#/$defs/__schema173"
+            "description": "Panel text. Omit to inherit article text.",
+            "$ref": "#/$defs/__schema183"
           },
           "accent": {
-            "$ref": "#/$defs/__schema174"
-          },
-          "tableOfContents": {
-            "type": "object",
-            "properties": {
-              "title": {
-                "description": "Panel heading. Empty hides it; omitted: On this page.",
-                "$ref": "#/$defs/__schema176"
-              },
-              "style": {
-                "description": "Panel treatment. Omitted: outlined.",
-                "$ref": "#/$defs/__schema177"
-              },
-              "numbered": {
-                "description": "Number links in reading order. Omitted: false.",
-                "$ref": "#/$defs/__schema178"
-              },
-              "maxDepth": {
-                "description": "Deepest heading level included: 2 includes H1 and H2. Omitted: 6.",
-                "$ref": "#/$defs/__schema179"
-              },
-              "sticky": {
-                "description": "Keep sidebars visible while scrolling on desktop. Omitted: true.",
-                "$ref": "#/$defs/__schema180"
-              },
-              "width": {
-                "description": "Desktop sidebar width in pixels. Omitted: 210.",
-                "$ref": "#/$defs/__schema181"
-              },
-              "radius": {
-                "description": "Panel corner radius in pixels. Omitted: 8.",
-                "$ref": "#/$defs/__schema182"
-              },
-              "background": {
-                "description": "Panel background. Omit for the style default.",
-                "$ref": "#/$defs/__schema183"
-              },
-              "text": {
-                "description": "Panel text. Omit to inherit article text.",
-                "$ref": "#/$defs/__schema183"
-              },
-              "accent": {
-                "description": "Current section marker and focus colour. Omit to inherit the article accent.",
-                "$ref": "#/$defs/__schema183"
-              }
-            },
-            "additionalProperties": false
-          },
-          "bodySize": {
-            "type": "string",
-            "enum": [
-              "small",
-              "regular",
-              "large"
-            ]
-          },
-          "lineSpacing": {
-            "type": "string",
-            "enum": [
-              "compact",
-              "relaxed",
-              "loose"
-            ]
-          },
-          "measure": {
-            "type": "string",
-            "enum": [
-              "auto",
-              "focused",
-              "reading",
-              "wide"
-            ]
-          },
-          "headingStyle": {
-            "type": "string",
-            "enum": [
-              "plain",
-              "ruled",
-              "accent"
-            ]
-          },
-          "quoteStyle": {
-            "type": "string",
-            "enum": [
-              "border",
-              "pull",
-              "panel"
-            ]
-          },
-          "headerLayout": {
-            "type": "string",
-            "enum": [
-              "standard",
-              "cover-first",
-              "split",
-              "centered"
-            ]
-          },
-          "showDates": {
-            "type": "boolean"
-          },
-          "showTags": {
-            "type": "boolean"
-          },
-          "showCover": {
-            "type": "boolean"
-          },
-          "showExcerpt": {
-            "type": "boolean"
+            "description": "Current section marker and focus colour. Omit to inherit the article accent.",
+            "$ref": "#/$defs/__schema183"
           }
         },
-        "required": [
-          "border",
-          "radius",
-          "font",
-          "width",
-          "showDates",
-          "showTags",
-          "showCover",
-          "showExcerpt"
-        ],
         "additionalProperties": false
       },
       "__schema176": {
@@ -4219,6 +4270,77 @@
       "__schema183": {
         "type": "string",
         "pattern": "^#[a-fA-F0-9]{6}$"
+      },
+      "__schema184": {
+        "type": "string",
+        "enum": [
+          "small",
+          "regular",
+          "large"
+        ]
+      },
+      "__schema185": {
+        "type": "string",
+        "enum": [
+          "compact",
+          "relaxed",
+          "loose"
+        ]
+      },
+      "__schema186": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "focused",
+          "reading",
+          "wide"
+        ]
+      },
+      "__schema187": {
+        "type": "string",
+        "enum": [
+          "plain",
+          "ruled",
+          "accent"
+        ]
+      },
+      "__schema188": {
+        "type": "string",
+        "enum": [
+          "border",
+          "pull",
+          "panel"
+        ]
+      },
+      "__schema189": {
+        "type": "string",
+        "enum": [
+          "standard",
+          "cover-first",
+          "split",
+          "centered"
+        ]
+      },
+      "__schema190": {
+        "type": "boolean"
+      },
+      "__schema191": {
+        "type": "boolean"
+      },
+      "__schema192": {
+        "type": "boolean"
+      },
+      "__schema193": {
+        "type": "boolean"
+      },
+      "__schema194": {
+        "type": "string",
+        "enum": [
+          "font",
+          "border",
+          "radius",
+          "headingFont"
+        ]
       }
     }
   },
@@ -4274,7 +4396,7 @@
       "showDates": true,
       "showTags": true,
       "showCover": true,
-      "showExcerpt": true
+      "showExcerpt": false
     },
     "comments": {
       "border": "subtle",

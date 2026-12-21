@@ -110,3 +110,53 @@ func TestArticleOpeningCoverOrderAndFallback(t *testing.T) {
 		}
 	}
 }
+
+func TestArticleFollowsHomepageWithoutChangingSavedDesign(t *testing.T) {
+	app, _, _ := publicFixture(t)
+	theme := defaultTheme()
+	home, article := object(theme["homepage"]), object(theme["article"])
+	home["font"], home["headingFont"], home["background"] = "source-serif", "plex-mono", "#f5f5ed"
+	home["text"], home["accent"], home["radius"] = "#293b30", "#396548", float64(0)
+	home["headingScale"], home["spacing"], home["border"] = "compact", "compact", "bold"
+	article["headerLayout"], article["measure"] = "centered", "focused"
+	saveAndRender := func() string {
+		t.Helper()
+		expectStatus(t, request(t, app, "PUT", "/api/settings", theme, true), 200)
+		page := request(t, app, "GET", "/post/crawlable", nil, false)
+		expectStatus(t, page, 200)
+		return page.Body.String()
+	}
+	containsHTML(t, saveAndRender(), "--blog-background:#f5f5ed", "--blog-text:#293b30", "--accent:#396548",
+		"Source Serif 4", "IBM Plex Mono", "--radius:0px", "--theme-border:var(--blog-text)",
+		"article-layout-centered", `data-measure="focused"`, `data-heading-scale="compact"`, `data-spacing="compact"`)
+	saved := responseRow(t, request(t, app, "GET", "/api/settings", nil, true), 200)
+	if look := object(saved["article"]); look["background"] != nil || look["font"] != "serif" {
+		t.Fatal("rendering must not materialize inherited properties")
+	}
+	article["accent"], article["styleOverrides"] = "#bb0000", []any{"font", "radius", "headingFont"}
+	home["background"] = "#eeeeee"
+	containsHTML(t, saveAndRender(), "--blog-background:#eeeeee", "--accent:#bb0000", "--radius:4px", "Lora")
+	look := object(themeForContent(theme, "article")["article"])
+	if look["headingFont"] != nil || look["border"] != "bold" {
+		t.Fatal("same-as-body and inherited borders must be preserved")
+	}
+	for _, invalid := range []any{nil, "font", []any{"headerLayout"}, []any{123}} {
+		article["styleOverrides"] = invalid
+		expectStatus(t, request(t, app, "PUT", "/api/settings", theme, true), 400)
+	}
+}
+
+func TestLegacyArticleTemplateAndGuideKeepOwnAppearance(t *testing.T) {
+	theme := defaultTheme()
+	home, article := object(theme["homepage"]), object(theme["article"])
+	home["font"], home["background"], home["radius"] = "sans", "#000000", float64(20)
+	article["background"], article["text"], article["accent"], article["headingFont"] = "#ffffff", "#242424", "#202020", "playfair"
+	look := object(themeForContent(theme, "article")["article"])
+	if look["font"] != "serif" || look["radius"] != float64(4) {
+		t.Fatal("existing article template lost its default-valued overrides")
+	}
+	guide := object(themeForContent(theme, "guide")["article"])
+	if guide["background"] != nil || guide["radius"] != float64(8) {
+		t.Fatal("guide inherited article styles")
+	}
+}

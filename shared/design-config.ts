@@ -1,3 +1,4 @@
+import { pinnableStyles } from "./article-theme";
 import { studioSchema } from "./design-studio";
 import { heroVideoSchema } from "./template-sections";
 import { tableOfContentsDesignSchema } from "./table-of-contents";
@@ -86,7 +87,7 @@ export const designSchema = z.strictObject({
     showDates: z.boolean(),
     showTags: z.boolean(),
   }),
-  article: contentDesignSchema,
+  article: contentDesignSchema.extend({ styleOverrides: z.array(z.enum(pinnableStyles)).max(pinnableStyles.length).optional() }),
   guide: contentDesignSchema.optional(),
   comments: z.strictObject({
     ...border,

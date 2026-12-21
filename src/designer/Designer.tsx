@@ -6,6 +6,7 @@ import "../blog-design.css";
 import Empty from "../components/Empty";
 import { Button, IconButton } from "../components/Button";
 import Select from "../components/Select";
+import { ArticleThemeLink } from "./ArticleTheme";
 import ArticleControls from "./ArticleControls";
 import CommentControls from "./CommentControls";
 import DesignPresets from "./DesignPresets";
@@ -84,6 +85,7 @@ function DesignWorkspace({ state }: Props) {
         </IconButton>
       </div>
       <div id="design-controls-panel" ref={scroll} className="proof-scroll" role="tabpanel" aria-labelledby={`designer-tab-${mode}`} tabIndex={0}>
+        <ArticleThemeLink state={state} />
         {layout ? <div className="design-controls">
           <LayoutEditor state={state} area={area} setArea={value => { setArea(value); select(undefined); }}
             selectedId={selectedId} select={select} />

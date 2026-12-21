@@ -1,3 +1,4 @@
+import { editArticle } from "../../shared/article-theme";
 import { contentDesign } from "../../shared/content-types";
 import { usePublicationPreview } from "./usePublicationPreview";
 import { useEffect,useState } from "react";
@@ -76,8 +77,9 @@ export function useDesigner({
   const home = (t: Partial<HomepageDesign>) =>
     setLocal((prev) => ({ ...prev, homepage: { ...prev.homepage, ...t } }));
   const article = (t: Partial<ArticleDesign>) => {
-    const surface = section === "guide" ? section : "article";
-    setLocal((prev) => ({ ...prev, [surface]: { ...contentDesign(prev, surface), ...t } }));
+    setLocal(prev => section === "guide"
+      ? { ...prev, guide: { ...contentDesign(prev, "guide"), ...t } }
+      : { ...prev, article: editArticle(prev.article, t) });
   };
   const comments = (t: Partial<CommentsDesign>) =>
     setLocal((prev) => ({ ...prev, comments: { ...prev.comments, ...t } }));

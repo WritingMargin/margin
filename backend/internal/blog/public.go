@@ -118,7 +118,7 @@ func (a *App) homeHTML(w http.ResponseWriter, r *http.Request) {
 func (a *App) privacyHTML(w http.ResponseWriter, r *http.Request) {
 	theme := a.publicTheme(r)
 	a.renderPublic(w, r, publicPage{
-		Theme: theme, Title: "Privacy — " + theme.str("name"),
+		Theme: themeForContent(theme, "article"), Title: "Privacy — " + theme.str("name"),
 		Description: "How " + theme.str("name") + " uses Margin's built-in analytics and reader features.",
 		Canonical:   a.publicationOrigin(r) + "/privacy", Action: "privacy", Status: http.StatusOK,
 	})

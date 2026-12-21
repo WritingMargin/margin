@@ -1,3 +1,4 @@
+import { pinnableStyles } from "./article-theme";
 import { contentDesign } from "./content-types";
 import type { ContentType } from "./types";
 import { componentHomepageTemplates } from "./component-presets";
@@ -11,6 +12,10 @@ export type PageTemplate = { id: string; name: string; description: string; desi
 
 export function sectionColors(theme: Theme, section: DesignSurface): Palette {
   const look = section === "homepage" ? theme.homepage : contentDesign(theme, section);
+  return appearanceColors(theme, look);
+}
+
+export function appearanceColors(theme: Theme, look: SectionAppearance): Palette {
   return { background: look.background ?? theme.background, text: look.text ?? theme.text, accent: look.accent ?? theme.accent };
 }
 
@@ -34,9 +39,10 @@ export function applySectionPreset<T extends DesignSurface>(theme: Theme, sectio
   const presentation = section === "homepage"
     ? { sections: undefined, sectionSpacing: undefined, showSearch: true, showTopicFilters: true, showPostCount: true, showFeedHeading: true, showFeatured: true, searchPosition: "inline", featuredPosition: "before", cardStyle: "classic", imageRatio: "auto", gridColumns: "two", showNumbers: true }
     : { bodySize: "small", lineSpacing: "loose", measure: "auto", headingStyle: "plain", quoteStyle: "border" };
-  const current = section === "homepage" ? theme.homepage : contentDesign(theme, section);
+  const current = theme[section] ?? contentDesign(theme, "guide");
   const design = { ...current, ...presentation, headingFont: patch.font ?? current.font, headingScale: "standard", spacing: "standard", ...patch };
   if (section !== "homepage" && !(patch as Partial<ArticleDesign>).tableOfContents) delete (design as ArticleDesign).tableOfContents;
+  if (section === "article") Object.assign(design, { showExcerpt: false, styleOverrides: [...pinnableStyles] });
   return { ...theme, [section]: design };
 }
 

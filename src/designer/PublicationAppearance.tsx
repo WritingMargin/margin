@@ -10,7 +10,7 @@ export function PublicationColors({ theme, section, onChange }: { theme: Theme; 
   const colors = sectionColors(theme, section);
   return <section className="publication-colors">
     <h3>{section === "homepage" ? "Homepage colors" : `${contentTypeLabel(section, theme.publicationType)} colors`}</h3>
-    <p className="small-text">{section === "homepage" ? "Used on your homepage." : `Used on every ${contentTypeLabel(section, theme.publicationType).toLowerCase()} and in the writer preview.`}</p>
+    <p className="small-text">{section === "homepage" ? "Articles follow these colors unless you override them." : `Used on every ${contentTypeLabel(section, theme.publicationType).toLowerCase()} and in the writer preview.`}</p>
     {([
       ["background", "Background", "#ffffff"],
       ["text", "Text", "#242424"],

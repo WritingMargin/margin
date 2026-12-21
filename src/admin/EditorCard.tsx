@@ -40,7 +40,7 @@ type Props = {
 
 /**
  * The writer's pad: one slim formatting bar, then a plain page with the title,
- * subtitle, cover and body written in place. Components open from Insert.
+ * cover and body written in place. Components open from Insert.
  */
 export default function EditorCard({ state }: Props) {
   const media = useMediaDefaults();
@@ -139,7 +139,7 @@ export default function EditorCard({ state }: Props) {
         {shelfOpen && <ComponentShelf editor={editor} onClose={() => setShelfOpen(false)} />}
         <div
           className="article-canvas publication-content"
-          style={blogThemeStyle(contentTheme)}
+          style={blogThemeStyle(state.theme, post.contentType)}
           onClick={focusWriter}
           {...drop.handlers}
         >
@@ -179,8 +179,9 @@ type HeadingProps = {
   onDone: () => void;
 };
 
-/** Title and subtitle, written as the first lines of the page (Enter moves down). */
+/** Articles go straight from title to body. Guides retain their introduction. */
 function PadHeading({ post, typeLabel, showSubtitle, change, onDone }: HeadingProps) {
+  const guide = post.contentType === "guide";
   const subtitle = useRef<HTMLTextAreaElement>(null);
   function setTitle(next: string) {
     const empty = !next.trim();
@@ -195,9 +196,9 @@ function PadHeading({ post, typeLabel, showSubtitle, change, onDone }: HeadingPr
         placeholder="Title"
         value={!post.id && post.title === "Untitled" ? "" : post.title}
         onChange={setTitle}
-        onNext={() => subtitle.current?.focus()}
+        onNext={guide ? () => subtitle.current?.focus() : onDone}
       />
-      <PadTitle
+      {guide && <PadTitle
         className="pad-subtitle"
         fieldRef={subtitle}
         label={`${typeLabel} subtitle`}
@@ -205,8 +206,8 @@ function PadHeading({ post, typeLabel, showSubtitle, change, onDone }: HeadingPr
         value={post.excerpt || ""}
         onChange={(excerpt) => change({ excerpt })}
         onNext={onDone}
-      />
-      {post.excerpt && !showSubtitle && (
+      />}
+      {guide && post.excerpt && !showSubtitle && (
         <p className="pad-subtitle-note">Hidden on the {typeLabel.toLowerCase()} by your design settings.</p>
       )}
     </>

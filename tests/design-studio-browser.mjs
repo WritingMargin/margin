@@ -81,7 +81,7 @@ async function seed() {
   const create = data => request(owner, "/api/posts", "POST", { content, status: "published", ...data });
   await create({ title: "Unpublished control", slug: "draft", status: "draft" });
   await create({ title: "Sampling in the forest", slug: "sampling", tags: ["methods"], contentType: "guide" });
-  const post = await create({ title: "Soil moisture after rainfall", slug: "rain", tags: ["research"], tableOfContents: "top" });
+  const post = await create({ title: "Soil moisture after rainfall", excerpt: "Summary for the listing", slug: "rain", tags: ["research"], tableOfContents: "top" });
   await request(reader, "/api/public/comment-auth/email", "POST", { email: "reader@example.test", returnTo: "/journal/post/rain" });
   await request(reader, "/api/public/comment-auth/confirm", "POST", { token: mailbox.at(-1).verificationToken });
   await request(reader, "/api/public/posts/" + post.id + "/notes", "POST", { revision: post.revision, quote, body: note });
@@ -299,6 +299,50 @@ async function alternateDesigns(tool) {
   console.log("Passed three alternative MCP layouts and restore with reader state preserved.");
 }
 
+async function checkArticleHeading(post) {
+  await admin.goto(base + "/admin/posts/" + post.id);
+  await admin.locator(".rich-writer-content").waitFor();
+  assert.equal(await admin.locator(".pad-subtitle").count(), 0);
+  await admin.locator(".pad-title").press("Enter");
+  await admin.locator(".rich-writer-content:focus").waitFor();
+  await page.goto(base + "/");
+  await page.getByText("Summary for the listing", { exact: true }).waitFor();
+  await page.goto(base + "/post/rain");
+  await page.locator(".article-heading h1").waitFor();
+  assert.equal(await page.locator(".article-deck").count(), 0);
+}
+
+async function checkArticleTheme() {
+  await admin.goto(base + "/admin/designer/homepage");
+  const proof = admin.frameLocator('iframe[title="Publication preview"]');
+  const click = name => button(admin, name).click();
+  const apply = async name => {
+    await click("Preview " + name + " template");
+    await click("Use " + name + " template");
+  };
+  const background = color => proof.locator('.public-section-article[style*="--blog-background:' + color + '"]').waitFor();
+  await admin.getByRole("tab", { name: "Templates" }).click();
+  await apply("Notebook");
+  await click("Article theme");
+  await background("#f5f5ed");
+  await shot(admin, "article-theme");
+  await apply("Essay");
+  await admin.getByRole("combobox", { name: "Design section" }).selectOption("homepage");
+  await apply("Midnight");
+  await click("Article theme");
+  await background("#fbf8f1");
+  await click("Use homepage theme");
+  await background("#17212b");
+  await proof.locator(".article-layout-centered").waitFor();
+  await admin.getByRole("tab", { name: "Customize" }).click();
+  await admin.getByLabel("Customize settings").selectOption("style");
+  await admin.getByLabel("Background hex color").fill("#001234");
+  await background("#001234");
+  await click("Reset Background to homepage");
+  await background("#17212b");
+  await admin.goto("about:blank");
+}
+
 async function designer(tool) {
   await admin.goto(base + "/admin/designer/homepage");
   const proof = admin.frameLocator('iframe[title="Publication preview"]');
@@ -438,6 +482,8 @@ async function designer(tool) {
 
 try {
   const post = await seed();
+  await checkArticleHeading(post);
+  await checkArticleTheme();
   const tool = await connect();
   await proposal(tool);
   await publication(post);

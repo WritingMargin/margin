@@ -48,7 +48,7 @@
     "showDates": true,
     "showTags": true,
     "showCover": true,
-    "showExcerpt": true,
+    "showExcerpt": false,
     "headerLayout": "standard"
   },
   "comments": {

@@ -169,7 +169,7 @@ Changes use JSON merge patch semantics: omitted fields stay unchanged; nested ob
 
 The API uses storage JSON: `name`, `description`, `logo`, `publicationType`, `background`, `text`, `accent`, `imageBorder`, `videoBorder`, `footerTitle`, `showFooterTitle`, `showFooterLogo`, `footerDescription`, `footerLinks`, `footerLayout`, `footerBackground`, `footerText`, `footerFont`, and the nested `homepage`, `article`, optional `guide`, `comments` and optional `studio` objects. This differs from the grouped JSON export in the Customize editor (`publication`, `style`, `footer`, etc.). Do not send grouped editor exports to these tools.
 
-Homepage and article templates are separate. Article and guide designs are independent too. Patch only the requested object. A title such as `homepage.title` means the field `title` inside the `homepage` JSON object, not a literal dotted key.
+Articles follow homepage colors, typography, spacing, borders and corners by default. Patch the homepage alone for a shared theme. Article layout, reading settings and guide designs are independent. Explicit article styles take priority. The storage field `article.styleOverrides` can list `font`, `border`, `radius` and `headingFont` to keep default values fixed, including an omitted heading font for same as body. Preserve this list when editing other settings. A title such as `homepage.title` means the field `title` inside the `homepage` JSON object, not a literal dotted key.
 
 For example, a homepage layout change that preserves article typography:
 

@@ -75,7 +75,7 @@ const homepage: Notes<Theme["homepage"]> = {
   showDates: "Show publication dates on stories.",
   showTags: "Show topic labels on stories; separate from showTopicFilters.",
 };
-const article: Notes<Theme["article"]> = {
+const article: Notes<Omit<Theme["article"], "styleOverrides">> = {
   tableOfContents: "Contents panel: title, style (plain, outlined, filled), numbered, maxDepth (1–6), sticky, width (160–320px), radius (0–32px), and background/text/accent hex colours. Each post controls visibility and placement.",
   ...appearance,
   headerLayout: "Article opening: standard, cover first, split, or centered. Omitted: standard.",
@@ -87,7 +87,7 @@ const article: Notes<Theme["article"]> = {
   showDates: "Show the article publication date.",
   showTags: "Show article topic labels.",
   showCover: "Show the article’s image, video, or audio cover.",
-  showExcerpt: "Show the article summary beneath the title.",
+  showExcerpt: "Show the guide summary beneath the title.",
 };
 const comments: Notes<Theme["comments"]> = {
   visible: "Show the comments section when enabled is also true. false hides existing comments and the form.",
@@ -113,7 +113,17 @@ const legacyReferenceSchema = z.toJSONSchema(designSchema);
 export const designReferenceGroups = [
   { key: "publication", title: "Publication", notes: publication, defaults: defaultTheme },
   { key: "homepage", title: "Homepage", notes: homepage, defaults: defaultTheme.homepage },
-  { key: "article", title: "Articles", notes: article, defaults: defaultTheme.article },
+  { key: "article", title: "Articles", notes: {
+    ...article,
+    showExcerpt: "Legacy setting. Article excerpts are used for listings and search previews.",
+    background: "Omit to follow the homepage background.",
+    text: "Omit to follow the homepage text color.",
+    accent: "Omit to follow the homepage accent.",
+    headingFont: "Omit to follow the homepage heading font. Add headingFont to overrides to use the article body font instead.",
+    headingScale: "Omit to follow the homepage heading size.",
+    spacing: "Omit to follow the homepage spacing.",
+    styleOverrides: "Keep explicit article defaults when the homepage changes. Allowed entries are font, border, radius and headingFont.",
+  }, defaults: defaultTheme.article },
   { key: "guide", title: "Guides", notes: article, defaults: defaultContentDesigns.guide },
   { key: "comments", title: "Comments", notes: comments, defaults: defaultTheme.comments },
 ] as const;

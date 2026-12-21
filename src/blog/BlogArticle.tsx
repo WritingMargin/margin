@@ -33,12 +33,13 @@ export function BlogArticle({
   saveGuideProgress?: boolean;
 }) {
   const type = resolveContentType(post.contentType);
+  const style = blogThemeStyle(theme, type);
   theme = themeForContentType(theme, type);
   const words = publicationCopy(theme.publicationType);
   const layout = articleLayout(theme);
   return (
     <ReaderAuthProvider><ConversationToolsProvider>
-      <main data-content-type={type} data-heading-scale={layout.headingScale} data-spacing={layout.spacing} data-measure={layout.measure} data-heading-style={layout.headingStyle} data-quote-style={layout.quoteStyle} className={`public-article article-layout-${layout.headerLayout}`} style={blogThemeStyle(theme)}>
+      <main data-content-type={type} data-heading-scale={layout.headingScale} data-spacing={layout.spacing} data-measure={layout.measure} data-heading-style={layout.headingStyle} data-quote-style={layout.quoteStyle} className={`public-article article-layout-${layout.headerLayout}`} style={style}>
         <div className="article-topbar">
           <a className="back-link" href={sitePath("/")}>
             <ArrowLeft size={14} />

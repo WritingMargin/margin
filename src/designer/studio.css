@@ -103,3 +103,9 @@
   .proof-header .button { padding-inline: 8px; }
   .proof-navigation .inner-tabs [role="tab"] { padding-inline: 4px; }
 }
+
+.article-theme-link, .article-style-overrides { padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
+.article-theme-link .design-choice { padding-block: 4px; }
+.article-theme-swatch { flex: none; display: grid; place-items: center; width: 44px; height: 40px; font-size: 18px; border: 1px solid var(--line); border-bottom-width: 4px; border-radius: var(--radius); }
+.article-style-overrides > div { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.article-style-overrides > div .text-link { border: 1px solid var(--line); padding: 4px 8px; border-radius: var(--radius); font-size: 12px; gap: 4px; }

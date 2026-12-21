@@ -76,7 +76,7 @@ test("inserted groups use valid objects and their nested values expose choices",
 test("caret help describes grouped settings and numeric limits", () => {
   assert.match(designHelpAt(at('{"homepage":{"feed":{"pagination":{"size":2|0}}}}').state), /1–100/);
   assert.match(designHelpAt(at('{"homepage":{"hero":{"title":"A|"}}}').state), /Welcome headline/);
-  assert.match(designHelpAt(at('{"article":{"style":{"typography":{"headingFont":"se|rif"}}}}').state), /Omit to use this section/);
+  assert.match(designHelpAt(at('{"article":{"style":{"typography":{"headingFont":"se|rif"}}}}').state), /Omit to follow the homepage heading font/);
   assert.match(designHelpAt(at('{"homepage":{"search":{|}}}').state), /Search/);
 });
 

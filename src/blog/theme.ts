@@ -2,7 +2,8 @@ import { mediaPath } from "../base-path";
 import { type CSSProperties } from "react";
 import { type Theme } from "../../shared/types";
 import { typography } from "../../shared/typography";
-import { sectionColors } from "../../shared/design-presets";
+import { contentDesign } from "../../shared/content-types";
+import { appearanceColors, type DesignSurface } from "../../shared/design-presets";
 import "../blog-design.css";
 import { safeMediaUrl } from "../Markdown";
 export const date = (value: string) =>
@@ -23,15 +24,16 @@ export function safeLogoUrl(value: string): string | undefined {
 }
 export function blogThemeStyle(
   theme: Theme,
-  section: "homepage" | "article" = "article",
+  section: DesignSurface = "article",
 ): CSSProperties {
-  const look = theme[section];
-  const colors = sectionColors(theme, section);
+  const article = section === "homepage" ? theme.article : contentDesign(theme, section);
+  const look = section === "homepage" ? theme.homepage : article;
+  const colors = appearanceColors(theme, look);
   return {
     "--article-font": typography[look.font].family,
     "--heading-font": typography[look.headingFont ?? look.font].family,
-    "--body-size": `${({ small: 15, regular: 17, large: 20 })[theme.article.bodySize ?? "small"]}px`,
-    "--body-leading": ({ compact: "1.6", relaxed: "1.8", loose: "1.95" })[theme.article.lineSpacing ?? "loose"],
+    "--body-size": `${({ small: 15, regular: 17, large: 20 })[article.bodySize ?? "small"]}px`,
+    "--body-leading": ({ compact: "1.6", relaxed: "1.8", loose: "1.95" })[article.lineSpacing ?? "loose"],
     "--article-width": "var(--publication-width, 100%)",
     "--home-width": look.width === "wide" ? "1120px" : "760px",
     "--accent": colors.accent,

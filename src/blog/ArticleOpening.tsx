@@ -57,9 +57,7 @@ function ArticleHeading({ theme, post, actions }: { theme: Theme; post: Post; ac
           ))}
         </div>
       )}
-      {design.showExcerpt && post.excerpt && (
-        <p className="article-deck">{post.excerpt}</p>
-      )}
+      {design.showExcerpt && <GuideIntroduction post={post} />}
       <ArticleByline byline={profile} actions={actions} />
       {!post.simplified &&
         post.reviewedBy?.map((name, i) => (
@@ -69,6 +67,11 @@ function ArticleHeading({ theme, post, actions }: { theme: Theme; post: Post; ac
         ))}
     </div>
   );
+}
+
+function GuideIntroduction({ post }: { post: Post }) {
+  if (post.contentType !== "guide" || !post.excerpt) return null;
+  return <p className="article-deck">{post.excerpt}</p>;
 }
 
 function ArticleByline({ byline, actions }: { byline?: AuthorProfile | null; actions?: ReactNode }) {

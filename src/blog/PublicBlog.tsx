@@ -1,7 +1,4 @@
-import {
-  resolveContentType,
-  themeForContentType,
-} from "../../shared/content-types";
+import { resolveContentType } from "../../shared/content-types";
 import type { HomepagePage } from "../../shared/homepage";
 import type { Comment, Post } from "../../shared/types";
 import type { PublicTheme } from "../../shared/frontend";
@@ -48,10 +45,6 @@ export function PublicBlog({
     post,
     preview || hasPublicAction(newsletterAction, commentVerification, readerSignIn, reviewInvite),
   );
-  theme = themeForContentType(
-    theme,
-    resolveContentType(post?.contentType),
-  ) as PublicTheme;
   return (
     <BlogFrame
       theme={theme}
@@ -127,4 +120,6 @@ function ReaderAction({ signIn }: { signIn?: boolean }) {
   return signIn ? <ReaderSignIn /> : <CommentEmailVerification />;
 }
 
-function publicSection(post?:Post,invite?:string){ return post || invite ? "article" : "homepage"; }
+function publicSection(post?: Post, invite?: string) {
+  return post || invite ? resolveContentType(post?.contentType) : "homepage";
+}

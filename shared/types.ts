@@ -88,6 +88,7 @@ export interface HomepageDesign extends SectionAppearance {
 }
 
 export interface ArticleDesign extends SectionAppearance {
+  styleOverrides?: import("./article-theme").PinnedStyle[];
   tableOfContents?: import("./table-of-contents").TableOfContentsDesign;
   bodySize?: "small" | "regular" | "large";
   lineSpacing?: "compact" | "relaxed" | "loose";
@@ -213,7 +214,7 @@ export const defaultTheme: Theme = {
     showDates: true,
     showTags: true,
     showCover: true,
-    showExcerpt: true,
+    showExcerpt: false,
   },
   comments: {
     visible: true,

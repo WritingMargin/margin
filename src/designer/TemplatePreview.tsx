@@ -1,4 +1,3 @@
-import { themeForContentType } from "../../shared/content-types";
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import PreviewDevices from "../components/PreviewDevices";
@@ -16,7 +15,7 @@ import "./design-presets.css";
 export const templatePosts = samplePosts.map(post => ({ ...post, featured: false }));
 const previewArticle = { ...samplePosts[0], status: "draft" as const };
 export function TemplatePage({ theme, section }: { theme: Theme; section: DesignSurface }) {
-  return <BlogFrame theme={themeForContentType(theme, section === "homepage" ? "article" : section)} section={section === "homepage" ? "homepage" : "article"} preview>
+  return <BlogFrame theme={theme} section={section} preview>
     {section === "homepage" ? <BlogHomepage theme={theme} posts={templatePosts} preview /> : <BlogArticle theme={theme} post={{ ...previewArticle, contentType: section }} />}
   </BlogFrame>;
 }

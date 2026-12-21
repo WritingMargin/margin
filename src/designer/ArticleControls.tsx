@@ -1,3 +1,4 @@
+import { ArticleStyleOverrides } from "./ArticleTheme";
 import { GuideControls } from "./NativeParts";
 import { contentDesign, contentTypeLabel } from "../../shared/content-types";
 import { TypographyControls, ArticlePresentationControls } from "./PresentationControls";
@@ -37,6 +38,7 @@ export default function ArticleControls({ state }: Props) {
       {surface === "guide" && <GuideControls studio={local.studio} save={studio => update({ studio })} />}
       <ContentWidth width={local.article.width} onChange={article} />
       </>} style={<>
+        {surface === "article" && <ArticleStyleOverrides article={state.local.article} onChange={article => update({ article })} />}
         <PublicationColors theme={local} section={surface} onChange={article} />
         <div className="control-divider" />
         <Appearance {...local.article} width={undefined} onChange={article} />
@@ -55,11 +57,11 @@ export default function ArticleControls({ state }: Props) {
         value={local.article.showTags}
         onChange={(v) => article({ showTags: v })}
       />
-      <Toggle
+      {surface === "guide" && <Toggle
         label="Introduction"
         value={local.article.showExcerpt}
         onChange={(v) => article({ showExcerpt: v })}
-      />
+      />}
       <Toggle
         label="Cover image"
         value={local.article.showCover}

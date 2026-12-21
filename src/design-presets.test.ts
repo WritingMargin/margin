@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { applySectionPreset, articleTemplates, homepageTemplates, sectionColors } from "../shared/design-presets";
-import { parseDesignConfig } from "../shared/design-config";
+import { articleAppearance, articleStyleKeys, customArticleStyles, editArticle, followHomepage } from "../shared/article-theme";
+import { themeForContentType } from "../shared/content-types";
+import { parseDesignConfig, serializeDesignConfig } from "../shared/design-config";
 import { canUsePostTemplate, postTemplates } from "../shared/post-templates";
 import { defaultTheme } from "../shared/types";
 
@@ -18,6 +20,7 @@ test("homepage and article presets compose without changing identity or the othe
       assert.deepEqual(themedHome.article, original.article);
       const both = applySectionPreset(themedHome, "article", article.design);
       assert.deepEqual(both.homepage, themedHome.homepage);
+      assert.equal(both.article.showExcerpt, false);
       assert.equal(both.name, original.name);
       assert.equal(both.logo, original.logo);
       assert.equal(both.homepage.title, original.homepage.title);
@@ -113,4 +116,51 @@ test("presentation and composition settings reject unsafe or unknown values", ()
       assert.equal(parseDesignConfig(JSON.stringify(invalid)).theme, null, `${section}.${key}`);
     }
   }
+});
+
+test("each homepage template styles existing articles without replacing the reading layout", () => {
+  for (const template of homepageTemplates) {
+    const theme = applySectionPreset(defaultTheme, "homepage", template.design);
+    const look = themeForContentType(theme, "article").article;
+    for (const key of articleStyleKeys) assert.equal(look[key], theme.homepage[key], template.name + " " + key);
+    assert.equal(look.width, "narrow");
+    assert.equal(look.headerLayout, "standard");
+    assert.deepEqual(sectionColors(theme, "article"), sectionColors(theme, "homepage"));
+    assert.deepEqual(theme.article, defaultTheme.article);
+    assert.equal(themeForContentType(theme, "guide").article.background, undefined);
+  }
+});
+
+test("article templates and saved legacy presets stay independent until reset", () => {
+  for (const preset of articleTemplates) {
+    const theme = applySectionPreset(defaultTheme, "article", preset.design);
+    const next = applySectionPreset(theme, "homepage", homepageTemplates.find(item => item.id === "midnight")!.design);
+    assert.deepEqual(articleAppearance(next), theme.article);
+    delete next.article.styleOverrides;
+    assert.equal(customArticleStyles(next.article).length, articleStyleKeys.length);
+    const article = followHomepage(next.article);
+    const look = articleAppearance({ ...next, article });
+    for (const key of articleStyleKeys) assert.equal(look[key], next.homepage[key]);
+    for (const key of ["headerLayout", "measure", "showCover", "width", "tableOfContents"] as const)
+      assert.deepEqual(look[key], preset.design[key]);
+  }
+});
+
+test("individual overrides survive JSON and can be removed without freezing other fields", () => {
+  const theme = applySectionPreset(defaultTheme, "homepage", homepageTemplates.find(item => item.id === "notebook")!.design);
+  const article = editArticle(theme.article, { font: "serif", headingFont: undefined, accent: "#112233", radius: 4 });
+  const saved = parseDesignConfig(serializeDesignConfig({ ...theme, article })).theme!;
+  assert.equal(saved.article.background, undefined);
+  const next = applySectionPreset(saved, "homepage", homepageTemplates.find(item => item.id === "midnight")!.design);
+  const look = articleAppearance(next);
+  assert.equal(look.font, "serif");
+  assert.equal(look.headingFont, undefined);
+  assert.equal(look.accent, "#112233");
+  assert.equal(look.radius, 4);
+  assert.equal(look.background, next.homepage.background);
+  const partial = followHomepage(next.article, ["font", "headingFont"]);
+  assert.equal(articleAppearance({ ...next, article: partial }).font, next.homepage.font);
+  assert.deepEqual(customArticleStyles(partial), ["accent", "radius"]);
+  assert.deepEqual(followHomepage(partial, ["accent", "radius"]), defaultTheme.article);
+  assert.equal(parseDesignConfig(JSON.stringify({ ...theme, article: { ...article, styleOverrides: ["width"] } })).theme, null);
 });

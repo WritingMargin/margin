@@ -103,6 +103,19 @@ test("canonical public design renders each section and preserves content visibil
       createdAt: "2026-10-13T12:00:00Z",
       updatedAt: "2026-10-13T12:00:00Z",
     };
+    const notebook = { ...theme, homepage: { ...theme.homepage, background: "#f5f5ed", font: "source-serif", headingFont: "plex-mono", spacing: "compact" } };
+    assert.equal(blogThemeStyle(notebook)["--blog-background"], "#f5f5ed");
+    assert.equal(blogThemeStyle(notebook, "guide")["--blog-background"], theme.background);
+    notebook.article = { ...theme.article, showExcerpt: true };
+    const inherited = renderToStaticMarkup(createElement(PublicBlog, { theme: notebook, post: sample }));
+    assert.match(inherited, /--blog-background:#f5f5ed/);
+    assert.match(inherited, /IBM Plex Mono/);
+    assert.match(inherited, /Source Serif 4/);
+    assert.match(inherited, /data-spacing="compact"/);
+    assert.doesNotMatch(inherited, /article-deck|Story introduction/);
+    const guide = renderToStaticMarkup(createElement(PublicBlog, { theme: notebook, preview: true, post: { ...sample, contentType: "guide" } }));
+    assert.doesNotMatch(guide, /#f5f5ed|IBM Plex Mono/);
+    assert.match(guide, /class="article-deck">Story introduction/);
     theme.homepage = {
       ...theme.homepage,
       title: "Custom welcome",

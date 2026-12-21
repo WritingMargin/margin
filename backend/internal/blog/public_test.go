@@ -56,6 +56,24 @@ func TestPublicHTMLContentAndMetadata(t *testing.T) {
 		t.Fatal("HTML must reflect publication changes")
 	}
 }
+func TestArticleExcerptIsListingMetadata(t *testing.T) {
+	app, _, _ := publicFixture(t)
+	theme := defaultTheme()
+	// Older settings and template catalogs can still include this flag.
+	object(theme["article"])["showExcerpt"] = true
+	expectStatus(t, request(t, app, "PUT", "/api/settings", theme, true), 200)
+	containsHTML(t, request(t, app, "GET", "/", nil, false).Body.String(), "<p>Public introduction</p>")
+	for _, path := range []string{"/post/crawlable", "/read/crawlable", "/post/crawlable/print"} {
+		page := request(t, app, "GET", path, nil, false)
+		expectStatus(t, page, 200)
+		containsHTML(t, page.Body.String(), "<h1>Crawlable story</h1>", "without JavaScript")
+		excludesHTML(t, page.Body.String(), `class="article-deck"`, ">Public introduction</p>")
+	}
+	guide := Row{"title": "Guide", "slug": "guide", "contentType": "guide", "excerpt": "Guide introduction", "status": "published", "content": "Step one"}
+	expectStatus(t, request(t, app, "POST", "/api/posts", guide, true), 201)
+	containsHTML(t, request(t, app, "GET", "/post/guide", nil, false).Body.String(), `<p class="article-deck">Guide introduction</p>`)
+}
+
 func TestPublicPrivacyPageAndFooter(t *testing.T) {
 	app, _, _ := publicFixture(t)
 	for _, path := range []string{"/", "/post/crawlable", "/privacy"} {

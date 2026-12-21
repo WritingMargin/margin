@@ -1,3 +1,5 @@
+import { customArticleStyles, followHomepage } from "../../shared/article-theme";
+import { HomepageThemeChoice } from "./ArticleTheme";
 import { contentTemplatesFor } from "../../shared/template-catalog";
 import { contentDesign } from "../../shared/content-types";
 import { replaceRoot } from "./layout-model";
@@ -15,7 +17,13 @@ function presetStatus(section: DesignSurface, local: Theme, templates: PageTempl
   const current = { ...(section === "homepage" ? local.homepage : contentDesign(local, section)), ...sectionColors(local, section) };
   const surface = section === "homepage" ? "home" : section;
   const custom = local.studio?.[surface];
-  const active = custom ? undefined : templates.find(template => matchesPreset(current, { ...(section === "homepage" ? { sections: undefined } : {}), ...template.design }));
+  const followsHome = section === "article" && !customArticleStyles(local.article).length;
+  const active = custom || followsHome ? undefined : templates.find(template => {
+    const design = { ...(section === "homepage" ? { sections: undefined } : {}), ...template.design };
+    // Old catalogs include a guide-only setting on article templates.
+    if (section === "article") delete design.showExcerpt;
+    return matchesPreset(current, design);
+  });
   return { surface, custom, active } as const;
 }
 
@@ -37,22 +45,26 @@ export default function DesignPresets({ state, section, onPreview }: Props) {
     setPreview(template);
     onPreview(template ? compose(template) : undefined);
   };
-  const apply = (template: PageTemplate) => {
-    const after = compose(template);
+  const apply = (after: Theme) => {
     setLast({ before: local, after });
     inspect();
     setLocal(after);
   };
   return <section className="proof-templates" aria-label={section + " design"}>
     <div className="studio-row">
-      <h3>Page templates</h3>
+      <h3>{section === "article" ? "Article theme" : "Page templates"}</h3>
       {last?.after === local && <Button variant="text" aria-label="Undo template" disabled={state.busy} onClick={() => {
         inspect(); setLocal(last.before); setLast(undefined);
       }}><Undo2 size={14} />Undo</Button>}
     </div>
+    {section === "article" && <>
+      <HomepageThemeChoice theme={local} busy={state.busy}
+        onApply={() => apply({ ...local, article: followHomepage(local.article) })} />
+      <p>Choose an article template below to set a separate theme and layout.</p>
+    </>}
     {custom && <p>Applying a template replaces this page’s custom layout.</p>}
     {templates.map(template => <TemplateRow key={template.id} template={template} selected={active?.id === template.id}
-      inspecting={preview?.id === template.id} disabled={state.busy} onPreview={inspect} onApply={apply} />)}
+      inspecting={preview?.id === template.id} disabled={state.busy} onPreview={inspect} onApply={template => apply(compose(template))} />)}
     <Button variant="text" className="proof-customize" onClick={() => state.config.setMode("controls")}>Customize current template</Button>
   </section>;
 }

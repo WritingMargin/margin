@@ -74,13 +74,12 @@ export default function PostDetails({ state, published, startInSEO }: Props) {
               <textarea
                 value={post.excerpt}
                 aria-describedby="post-excerpt-help"
-                placeholder="A short summary to introduce your post…"
+                placeholder="A short summary for post cards…"
                 onChange={(e) => change({ excerpt: e.target.value })}
                 rows={3}
               />
               <small id="post-excerpt-help" className="muted">
-                A short summary shown on post cards and, depending on your
-                design, below the title.
+                Used for post cards and search previews.
               </small>
             </label>
             <label>

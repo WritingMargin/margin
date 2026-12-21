@@ -112,7 +112,7 @@
 {{define "opening-tags"}}{{if and .Theme.article.showTags (tags .Post.tags)}}<div class="article-tags">{{range tags .Post.tags}}<span>{{.}}</span>{{end}}</div>{{end}}{{end}}
 {{define "opening-byline"}}{{template "post-byline" .Theme.authorProfile}}{{end}}
 {{define "opening-reviewer"}}{{if not .Post.simplified}}{{range .Post.reviewedBy}}<p class="review-badge">Reviewed by {{.}}</p>{{end}}{{end}}{{end}}
-{{define "opening-deck"}}{{if and .Theme.article.showExcerpt .Post.excerpt}}<p class="article-deck">{{.Post.excerpt}}</p>{{end}}{{end}}
+{{define "opening-deck"}}{{if and (eq .Post.contentType "guide") .Theme.article.showExcerpt .Post.excerpt}}<p class="article-deck">{{.Post.excerpt}}</p>{{end}}{{end}}
 {{define "article-opening"}}{{$design := .Theme.article}}{{$post := .Post}}<header class="article-opening {{if and $design.showCover $post.cover}}with-cover{{else}}without-cover{{end}}">
 {{if eq $design.headerLayout "cover-first"}}{{template "opening-cover" .}}{{end}}
 <div class="article-heading"><div class="article-meta">{{template "opening-date" .}}{{if $design.showDates}}<span class="article-date-separator">·</span>{{end}}{{template "opening-readTime" .}}</div>

@@ -28,7 +28,7 @@ func (a *App) printArticle(w http.ResponseWriter, r *http.Request) {
 	page := printPage{
 		Byline: a.publicAuthorProfile(r.Context()),
 		Title:  row.str("title"), Blog: a.settings(r.Context()).str("name"),
-		Excerpt: row.str("excerpt"), Created: row.str("created_at"), Tags: strings.Join(rssTags(row["tags"]), ", "),
+		Excerpt: guideIntroduction(row), Created: row.str("created_at"), Tags: strings.Join(rssTags(row["tags"]), ", "),
 		Cover: coverImage(row.str("cover")), Canonical: links.str("canonical"), Markdown: links.str("markdown"), Nonce: token(),
 		Content:   printContent(audioCoverContent(row.str("cover"), content), links.str("canonical")),
 		Robots:    robotsDirective(true, !a.seoSettings(r.Context()).yes("indexing") || object(row["seo"]).yes("nofollow")),

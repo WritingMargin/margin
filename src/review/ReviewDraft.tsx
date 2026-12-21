@@ -48,7 +48,7 @@ export default function ReviewDraft({
       data-heading-scale={design.article.headingScale}
       data-heading-style={design.article.headingStyle}
       data-quote-style={design.article.quoteStyle}
-      style={blogThemeStyle(design)}
+      style={blogThemeStyle(theme, visit.post.contentType)}
     >
       <p className="article-meta">Private peer review · {visit.status}</p>
       <ArticleOpening theme={design} post={visit.post} />

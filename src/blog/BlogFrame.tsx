@@ -6,7 +6,7 @@ import BrandMark from "../BrandMark";
 import { Rss } from "lucide-react";
 import { type ReactNode, useEffect } from "react";
 import { applyDocumentTheme } from "./document-theme";
-import { sectionColors } from "../../shared/design-presets";
+import { sectionColors, type DesignSurface } from "../../shared/design-presets";
 import { typography } from "../../shared/typography";
 import { validFooterURL } from "../../shared/footer";
 import { type Theme } from "../../shared/types";
@@ -24,7 +24,7 @@ export function BlogFrame({
   children: ReactNode;
   preview?: boolean;
   pwa?: PublicPWA;
-  section?: "homepage" | "article";
+  section?: DesignSurface;
 }) {
   const words = publicationCopy(theme.publicationType);
   const colors = sectionColors(theme, section);
@@ -33,7 +33,7 @@ export function BlogFrame({
   }, [preview, colors.background, colors.text]);
   return (
     <div
-      className={`public-blog redesigned-blog public-section-${section} ${preview ? "is-design-preview" : ""}`}
+      className={`public-blog redesigned-blog public-section-${section === "homepage" ? "homepage" : "article"} ${preview ? "is-design-preview" : ""}`}
       style={blogThemeStyle(theme, section)}
       onClick={
         preview

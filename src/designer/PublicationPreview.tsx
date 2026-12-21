@@ -1,4 +1,4 @@
-import { resolveContentType, themeForContentType } from "../../shared/content-types";
+import { resolveContentType } from "../../shared/content-types";
 import type { MouseEvent } from "react";
 import { BlogArticle, BlogFrame, BlogHomepage } from "../PublicBlog";
 import type { Theme } from "../../shared/types";
@@ -34,7 +34,7 @@ export default function PublicationPreview({ theme, section, content, onNavigate
     else if (href === sitePath("/")) onNavigate?.("homepage");
   };
   return <div className={section === "footer" ? "footer-preview-frame" : undefined} onClickCapture={navigate}>
-    <BlogFrame theme={themeForContentType(theme, section === "homepage" || section === "comments" || section === "footer" ? "article" : section)} preview section={section === "homepage" || section === "footer" ? "homepage" : "article"}>
+    <BlogFrame theme={theme} preview section={section === "footer" ? "homepage" : section === "comments" ? "article" : section}>
       <PreviewBody theme={theme} section={section} content={content} />
     </BlogFrame>
   </div>;
