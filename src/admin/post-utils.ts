@@ -35,12 +35,7 @@ export const slugify = (s: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
-export const date = (s: string) =>
-  new Date(s).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+export { date } from "./date";
 export const themeStyle = (t: Theme): CSSProperties =>
   ({
     "--article-font": (typography[t.article.font] || typography.serif).family,

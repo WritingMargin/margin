@@ -1,106 +1,158 @@
-import QuestionModeration from "./QuestionModeration";
-import { Check, MessageSquare, Trash2 } from "lucide-react";
-import { date } from "../admin/post-utils";
-import { api, json } from "../api";
+import { useId, useState } from "react";
+import { BookOpen, Flag, Inbox, MessageCircle, MessagesSquare } from "lucide-react";
+import { api } from "../api";
+import { Button } from "../components/Button";
 import Empty from "../components/Empty";
+import InnerTabs from "../components/InnerTabs";
 import Select from "../components/Select";
+import FlagReview from "../readers/FlagsAdmin";
+import {
+  inboxPreview,
+  inboxSummary,
+  type InboxAction,
+  type InboxFilter,
+  type InboxItem,
+  type InboxPage,
+  type InboxType,
+} from "../readers/inbox";
+import QuestionModeration, { CommentModeration } from "./QuestionModeration";
+import { useCommentsAdmin } from "./useCommentsAdmin";
+import { date } from "./date";
+import "../blog/passage-interactions.css";
 import "./comments-admin.css";
-import PageHeading from "../components/PageHeading";
 
-import { useCommentsAdmin, type ModerationComment } from "./useCommentsAdmin";
-export default function CommentsAdmin(
-  props: Parameters<typeof useCommentsAdmin>[0] & { embedded?: boolean },
-) {
-  const state = useCommentsAdmin(props);
-  const { notify, filter, setFilter, kind, setKind, offset, setOffset, hasMore, counts, comments, loading, refresh } = state;
-  return (
-    <section
-      className={props.embedded ? "reader-conversations" : "page-content"}
-    >
-      {!props.embedded && (
-        <PageHeading
-          label="KEEP THE CONVERSATION GOING"
-          title="A few words from your readers."
-          description="Review conversations and approve contributions that require moderation."
-        />
-      )}
-      <div
-        className="conversation-filters"
-        role="group"
-        aria-label="Filter conversations"
-      >
-        <label>
-          <span>Status</span>
-          <Select
-            value={filter}
-            onChange={(event) => { setOffset(0); setFilter(event.target.value as "pending" | "all"); }}
-          >
-            <option value="pending">
-              Awaiting approval ({counts.pending})
-            </option>
-            <option value="all">All conversations</option>
-          </Select>
-        </label>
-        <label>
-          <span>Type</span>
-          <Select
-            value={kind}
-            onChange={(event) => setKind(event.target.value as typeof kind)}
-          >
-            <option value="all">All types</option>
-            <option value="questions">Passage questions</option>
-            <option value="comments">Article comments</option>
-          </Select>
-        </label>
-        {!loading && (
-          <span className="conversation-result-count" role="status">
-            {comments.length}{" "}
-            {comments.length === 1 ? "conversation" : "conversations"} on this page
-          </span>
+type Props = {
+  notify: (message: string) => void;
+  filter: InboxFilter;
+  kind: InboxType;
+  onChange: (filter: InboxFilter, kind: InboxType) => void;
+};
+
+export default function CommentsAdmin(props: Props) {
+  const { filter, kind, notify } = props;
+  const state = useCommentsAdmin(filter, kind);
+  const { page, loading, error, refresh } = state;
+  const id = useId();
+  return <section className="reader-inbox" aria-label="Reader inbox">
+    <InboxFilters {...props} id={id} counts={page?.counts} />
+    <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${filter}`} tabIndex={0} aria-busy={loading}>
+      {error && <div role="alert" className="error-box">
+        {error} <Button onClick={refresh}>Try again</Button>
+      </div>}
+      {loading && !page && <p className="small-text" role="status">Loading inbox…</p>}
+      {page && <>
+        {!page.items.length && <InboxEmpty filter={filter} kind={kind} />}
+        {page.items.map((item, index) =>
+          <InboxRow key={item.id} item={item} initiallyOpen={filter === "pending" && index === 0}
+            disabled={loading || !!error} refresh={refresh} notify={notify} />
         )}
-      </div>
-      <div id="conversation-results">
-        {loading ? (
-          <p role="status">Loading conversations…</p>
-        ) : !comments.length ? (
-          <Empty
-            icon={<MessageSquare />}
-            title="All quiet in the margins."
-            text="Comments and passage questions appear here for approval. Private notes are only visible to their reader."
-          />
-        ) : (
-          comments.map((comment) => <ModerationCard key={comment.id} comment={comment} notify={notify} refresh={refresh} />)
-        )}
-      </div>
-      {(offset > 0 || hasMore) && <nav className="conversation-pagination" aria-label="Conversation pages"><button type="button" className="button" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 20))}>Previous</button><span>Page {Math.floor(offset / 20) + 1}</span><button type="button" className="button" disabled={!hasMore} onClick={() => setOffset(offset + 20)}>Next</button></nav>}
-    </section>
-  );
+        <InboxPagination {...state} />
+      </>}
+    </div>
+  </section>;
 }
 
-type CardProps = { comment: ModerationComment; notify: (message: string) => void; refresh: () => Promise<unknown> };
-function ModerationCard({ comment, notify, refresh }: CardProps) {
-  return <article className="comment-card">
-    <div><span className="profile-avatar">{comment.name.charAt(0).toUpperCase()}</span><div><strong>{comment.name}</strong><small>{comment.email} · {date(comment.createdAt)}</small></div><span className="status-pill">{comment.approved ? "Approved" : "Pending"}</span></div>
-    <p>{comment.body}</p>
-    <p className="small-text">{commentKindLabel(comment)}</p>
-    {comment.quote && <QuestionModeration comment={comment} notify={notify} refresh={refresh} />}
-    <footer><CommentActions {...{ comment, notify, refresh }} /></footer>
-  </article>;
+function InboxPagination({ page, pageNumber, pageCount, previous, next, loading }: ReturnType<typeof useCommentsAdmin>) {
+  if (!page || (pageNumber === 1 && !page.hasMore)) return null;
+  return <nav className="reader-pagination" aria-label="Inbox pages">
+    <Button disabled={pageNumber === 1 || loading} onClick={previous}>Previous</Button>
+    <span>Page {pageNumber} of {pageCount}</span>
+    <Button disabled={!page.hasMore || loading} onClick={next}>Next</Button>
+  </nav>;
 }
-function commentKindLabel(comment: ModerationComment) {
-  return comment.quote ? "Passage question" : "Article comment";
+
+function InboxFilters({ filter, kind, onChange, counts, id }: Props & { counts?: InboxPage["counts"]; id: string }) {
+  return <div className="inbox-filters">
+    <InnerTabs<InboxFilter>
+      idPrefix={id}
+      panelId={() => `${id}-panel`}
+      label="Filter inbox"
+      numbered={false}
+      tabs={[
+        { value: "pending", label: "Needs attention", count: counts?.pending },
+        { value: "all", label: "All", count: counts?.total },
+      ]}
+      value={filter}
+      onChange={next => onChange(next, kind)}
+    />
+    <Select aria-label="Filter by type" value={kind} onChange={event => onChange(filter, event.target.value as InboxType)}>
+      <option value="all">All types</option>
+      <option value="questions">Passage questions</option>
+      <option value="comments">Article comments</option>
+      <option value="flags">Suggested fixes</option>
+      <option value="guides">Guide reports</option>
+      {kind === "feedback" && <option value="feedback">Fixes and guide reports</option>}
+    </Select>
+  </div>;
 }
-async function mutate(path: string, init: RequestInit, notify: CardProps["notify"], refresh: CardProps["refresh"]) {
-  try { await api(path, init); await refresh(); }
-  catch (cause) { notify((cause as Error).message); }
+
+function InboxEmpty({ filter, kind }: Pick<Props, "filter" | "kind">) {
+  if (kind !== "all")
+    return <Empty icon={<Inbox />} title="No matching items" text="Choose All types to see the rest of your inbox." />;
+  return filter === "pending"
+    ? <Empty icon={<Inbox />} title="You’re all caught up" text="New questions, approvals, suggested fixes and guide reports will appear here." />
+    : <Empty icon={<Inbox />} title="No conversations yet" text="Reader questions, comments and reports will appear here. Private notes stay with the reader." />;
 }
-function CommentActions({ comment, notify, refresh }: CardProps) {
-  async function remove() {
-    if (!confirm("Delete this comment?")) return;
-    await mutate(`/comments/${comment.id}`, { method: "DELETE" }, notify, refresh);
-  }
-  return <>
-    <button className="button" onClick={() => void mutate(`/comments/${comment.id}`, json("PATCH", { approved: !comment.approved }), notify, refresh)}><Check size={14} />{comment.approved ? "Unapprove" : "Approve"}</button>
-    <button className="button danger" onClick={() => void remove()}><Trash2 size={14} />Delete</button>
-  </>;
+
+const icons = { questions: MessagesSquare, comment: MessageCircle, flag: Flag, guide: BookOpen };
+
+type RowProps = {
+  item: InboxItem;
+  initiallyOpen: boolean;
+  disabled: boolean;
+  refresh: () => void;
+  notify: Props["notify"];
+};
+
+export function InboxRow({ item, initiallyOpen, disabled, refresh, notify }: RowProps) {
+  const [state, setState] = useState(initiallyOpen ? "open" : "new");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const Icon = icons[item.kind];
+  const run: InboxAction = async (path, init, message) => {
+    if (busy || disabled) return false;
+    setError("");
+    setBusy(true);
+    try {
+      await api(path, init);
+      notify(message);
+      refresh();
+      return true;
+    } catch (cause) {
+      setError((cause as Error).message);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  return <details className="reader-detail inbox-row" open={state === "open"}
+    onToggle={event => setState(event.currentTarget.open ? "open" : "closed")}>
+    <summary className="inbox-summary">
+      <Icon size={16} aria-hidden="true" />
+      <span className="inbox-label">
+        <span>{item.postTitle}</span>
+        <span className="small-text">
+          {inboxSummary(item)} · <time dateTime={item.createdAt}>{date(item.createdAt)}</time>
+        </span>
+        {state !== "open" && <span className="small-text inbox-preview">“{inboxPreview(item)}”</span>}
+      </span>
+      {item.pin && <span className="status-pill">Pinned</span>}
+    </summary>
+    <div className="reader-detail-body">
+      {state !== "new" && <fieldset disabled={busy || disabled}>
+        <InboxDetail item={item} run={run} notify={notify} refresh={refresh} />
+      </fieldset>}
+      {error && <p className="error-box" role="alert">
+        {error} <Button onClick={() => { setError(""); refresh(); }}>Refresh inbox</Button>
+      </p>}
+    </div>
+  </details>;
+}
+
+function InboxDetail({ item, run, notify, refresh }: Pick<RowProps, "item" | "notify" | "refresh"> & { run: InboxAction }) {
+  if (item.flag)
+    return <FlagReview key={item.flag.status} flag={item.flag} run={run} refresh={refresh} notify={notify} />;
+  if (item.kind === "comment")
+    return <CommentModeration comment={item.comments[0]} run={run} />;
+  return <QuestionModeration key={item.revision} item={item} run={run} />;
 }

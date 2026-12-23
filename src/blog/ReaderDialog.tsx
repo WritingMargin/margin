@@ -22,7 +22,10 @@ export default function ReaderDialog({open, title, className = "", dismissDisabl
   return <dialog ref={dialog} className={`passage-dialog ${className}`} aria-labelledby={titleId} onCancel={event => {
     event.preventDefault();
     if (!dismissDisabled) onClose();
-  }} onClose={onClose}>
+  }} onClose={event => {
+    // A native close event can arrive after the reader has reopened the dialog.
+    if (open && !event.currentTarget.open) onClose();
+  }}>
     <header><h2 id={titleId}>{title}</h2><button type="button" className="button" aria-label="Close" disabled={dismissDisabled} onClick={onClose}><X size={16} /></button></header>
     <div className="passage-dialog-body">{children}</div>
   </dialog>;

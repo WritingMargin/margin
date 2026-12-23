@@ -11,8 +11,9 @@ import {
   type FormEvent,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
-import { Bell, Flag, MessageCircle, Quote, Smile, StickyNote, X } from "lucide-react";
+import { Bell, Flag, MessageCircle, Pin, Quote, Smile, StickyNote, X } from "lucide-react";
 import type { PublicTheme } from "../../shared/frontend";
 import type { Post } from "../../shared/types";
 import type {
@@ -22,6 +23,7 @@ import type {
 } from "../../shared/interactions";
 import { api, json } from "../api";
 import { passagePosition, passageRange, passageText } from "./passage-anchors";
+import { currentQuestion, pinnedAnswer } from "./pinned-answer";
 import { sitePath } from "../base-path";
 import { citationText, citationURL, createPassageCitation } from "./passage-citation";
 import PassageCitationDialog, { type CitationPreview } from "./PassageCitationDialog";
@@ -34,7 +36,7 @@ import ReaderAlerts from "./ReaderAlerts";
 import ReaderAuth from "./ReaderAuth";
 import ReaderDialog from "./ReaderDialog";
 import { useCommentAuth } from "./useCommentAuth";
-import PassageConversation from "./PassageConversation";
+import PassageConversation, { PassageAnswer } from "./PassageConversation";
 import { usePassageSelection } from "./usePassageSelection";
 import "./passage-interactions.css";
 import { ConversationTools, useConversationRefresh } from "./ConversationTools";
@@ -122,12 +124,16 @@ export default function PassageInteractions({
     const resize = new ResizeObserver(schedule);
     const mutations = new MutationObserver(schedule);
     resize.observe(node);
-    mutations.observe(node, { subtree: true, childList: true, characterData: true });
+    mutations.observe(node, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["hidden"] });
+    node.addEventListener("load", schedule, true);
+    window.addEventListener("resize", schedule);
     schedule();
     return () => {
       cancelAnimationFrame(frame);
       resize.disconnect();
       mutations.disconnect();
+      node.removeEventListener("load", schedule, true);
+      window.removeEventListener("resize", schedule);
     };
   }, [measure]);
   useEffect(() => {
@@ -212,6 +218,7 @@ export default function PassageInteractions({
           <PassageActions
             data={data}
             quote={quote}
+            occurrence={occurrence}
             menuTop={menuTop}
             menuLeft={menuLeft}
             open={open}
@@ -283,13 +290,35 @@ function PassageMarkers({ marks, panel, selected, selectedOccurrence, open }: {
   selectedOccurrence: number;
   open: (panel: Panel, passage?: string, trigger?: HTMLElement, occurrence?: number) => void;
 }) {
+  const [thread] = useState(() => typeof window === "undefined" || window.location.hash
+    ? null : new URLSearchParams(window.location.search).get("thread"));
+  const target = thread && marks.find(mark => mark.rects.length &&
+    mark.questions.some(q => q.id === thread && currentQuestion(q)));
+  const bubble = useRef<HTMLButtonElement>(null);
+  const visited = useRef(false);
+  useEffect(() => {
+    const node = bubble.current;
+    if (!target || visited.current || !node) return;
+    let active = true;
+    void document.fonts.ready.then(() => {
+      if (!active || !node.isConnected || !node.getClientRects().length) return;
+      visited.current = true;
+      node.scrollIntoView({ block: "center", behavior: "instant" });
+      // The shared dialog returns focus to this passage when the reader closes it.
+      node.focus({ preventScroll: true });
+      open("activity", target.quote, node, target.occurrence);
+    });
+    return () => { active = false; };
+  }, [target, open]);
   return <>
     <div className="passage-marks" aria-hidden="true">
       {marks.flatMap((mark) => mark.rects.map((rect, index) => (
         <span className="passage-highlight" key={`${mark.quote}-${mark.occurrence}-${index}`} style={rect} />
       )))}
     </div>
-    {marks.map((mark) => <PassageMarker key={`${mark.quote}-${mark.occurrence}`} mark={mark} expanded={panel === "activity" && selected === mark.quote && selectedOccurrence === mark.occurrence} open={open} />)}
+    {marks.map(mark => <PassageMarker key={`${mark.quote}-${mark.occurrence}`} mark={mark}
+      target={mark === target ? bubble : undefined}
+      expanded={panel === "activity" && selected === mark.quote && selectedOccurrence === mark.occurrence} open={open} />)}
   </>;
 }
 function clickedHighlight(event: ReactMouseEvent<HTMLDivElement>, root: HTMLElement | null, marks: Mark[]) {
@@ -311,24 +340,31 @@ export function highlightAt<T extends Pick<Mark, "quote" | "rects">>(marks: T[],
   return marks.filter((mark) => mark.rects.some((rect) => x >= rect.left && x <= rect.left + rect.width && y >= rect.top && y <= rect.top + rect.height))
     .sort((a, b) => a.quote.length - b.quote.length)[0] || null;
 }
-function PassageMarker({ mark, expanded, open }: {
+function PassageMarker({ mark, target, expanded, open }: {
   mark: Mark;
+  target?: RefObject<HTMLButtonElement | null>;
   expanded: boolean;
   open: (panel: Panel, passage?: string, trigger?: HTMLElement, occurrence?: number) => void;
 }) {
   const reactions = mark.reactions.reduce((sum, reaction) => sum + reaction.count, 0);
   const conversations = mark.questions.length;
+  const pin = mark.rects.length > 0 && pinnedAnswer(mark.questions, mark.quote, mark.occurrence);
   const topReactions = [...mark.reactions].sort((a, b) => b.count - a.count).slice(0, 2);
   return <button
+    ref={target}
     className="passage-bubble passage-activity-marker"
     style={{ "--chip-left": `${mark.chipLeft}px`, "--chip-top": `${mark.chipTop}px` } as CSSProperties}
-    aria-label={`${mark.questions.length} questions, ${reactions} reactions about ${mark.quote}`}
+    aria-label={`${pin ? "Pinned answer, " : ""}${conversations} ${conversations === 1 ? "question" : "questions"}, ${reactions} reactions about ${mark.quote}`}
+    title={pin ? "View pinned answer" : undefined}
+    aria-haspopup="dialog"
     aria-expanded={expanded}
     onClick={(event) => open("activity", mark.quote, event.currentTarget, mark.occurrence)}
   >
     {topReactions.map((reaction) => <span className="passage-marker-reaction" key={reaction.emoji} aria-hidden="true">{reaction.emoji} <strong>{reaction.count}</strong></span>)}
     {mark.reactions.length > 2 && <span className="passage-marker-more" aria-hidden="true">+{mark.reactions.length - 2}</span>}
-    {conversations > 0 && <span className="passage-marker-conversations" aria-hidden="true"><MessageCircle size={12} /> {conversations}</span>}
+    {conversations > 0 && <span className="passage-marker-conversations" aria-hidden="true">
+      <MessageCircle size={12} /> {conversations}{pin && <Pin size={12} />}
+    </span>}
   </button>;
 }
 function PassageDialogBody({ panel, data, post, theme, selected, occurrence, auth, onSaved, onAddNote, onReact }: {
@@ -408,7 +444,10 @@ function LoadedPassageActivity({ section, reactionsEnabled, onReact, canAddNote,
   const [choosingReaction, setChoosingReaction] = useState(false);
   const [reactionBusy, setReactionBusy] = useState(false);
   const [reactionMessage, setReactionMessage] = useState("");
+  const first = section.entries[0]?.item;
+  const pin = first && pinnedAnswer(section.entries.map(entry => entry.item), first.quote, first.occurrence);
   return <>
+    {pin && <PassageAnswer answer={pin.answer} pinned />}
     {(section.reactions.length > 0 || reactionsEnabled) && <div className="passage-activity-reactions" aria-label="Reactions">
       {section.reactions.map((reaction) => <span key={reaction.emoji}>{reaction.emoji} {reaction.count}</span>)}
       {reactionsEnabled && <button type="button" className="passage-activity-react" aria-label="Add reaction" title="Add reaction" aria-expanded={choosingReaction} onClick={() => setChoosingReaction((value) => !value)}><span aria-hidden="true">+</span><Smile size={15} aria-hidden="true" /></button>}
@@ -422,36 +461,41 @@ function LoadedPassageActivity({ section, reactionsEnabled, onReact, canAddNote,
       }}>{emoji}</button>)}
     </div>}
     {reactionMessage && <p className="passage-reaction-status" role="status">{reactionMessage}</p>}
-    <ActivityEntries entries={section.entries} postId={postId} onSaved={onSaved} />
+    <ActivityEntries entries={section.entries} pin={pin} postId={postId} onSaved={onSaved} />
     {canAddNote && <button type="button" className="passage-activity-add" onClick={onAddNote}><StickyNote size={15} /> Add a note</button>}
   </>;
 }
-function ActivityEntries({ entries, postId, onSaved }: {
+function ActivityEntries({ entries, pin, postId, onSaved }: {
   entries: SectionActivity["entries"];
+  pin?: PassageQuestion;
   postId: string;
   onSaved: () => void;
 }) {
   if (!entries.length) return null;
-  return <div className="passage-activity-feed">{entries.map((entry) => <ActivityEntry key={entry.item.id} entry={entry} postId={postId} onSaved={onSaved} />)}</div>;
-}
-function ActivityEntry({ entry, postId, onSaved }: {
-  entry: SectionActivity["entries"][number];
-  postId: string;
-  onSaved: () => void;
-}) {
-  const { item } = entry;
-  return <article>
-    <div className="passage-activity-byline"><strong>{item.name}</strong><span>asked</span></div>
-    <p>{item.body}</p>
-    {entryAnchorStatus(entry) !== "active" && <small>On an earlier version</small>}
-    <PassageThread question={item} postId={postId} onSaved={onSaved} />
-  </article>;
+  const covered = (item: PassageQuestion) => !!pin && currentQuestion(item) && item.answer === pin.answer;
+  const sharedByAll = entries.every(({ item }) => covered(item));
+  return <div className="passage-activity-feed">
+    {entries.map(entry => {
+      const { item } = entry;
+      const answeredAbove = covered(item);
+      return <article key={item.id}>
+        <div className="passage-activity-byline">
+          <strong>{item.name}</strong><span>asked</span>
+          {answeredAbove && !sharedByAll && <small>Answered above</small>}
+        </div>
+        <p>{item.body}</p>
+        {entryAnchorStatus(entry) !== "active" && <small>On an earlier version</small>}
+        <PassageThread question={item} answeredAbove={answeredAbove} postId={postId} onSaved={onSaved} />
+      </article>;
+    })}
+  </div>;
 }
 function entryAnchorStatus(entry: SectionActivity["entries"][number]) {
   return entry.item.section_anchor_status || entry.item.anchor_status;
 }
-function PassageThread({ question, postId, onSaved }: {
+function PassageThread({ question, answeredAbove, postId, onSaved }: {
   question: PassageQuestion;
+  answeredAbove: boolean;
   postId: string;
   onSaved: () => void;
 }) {
@@ -475,15 +519,9 @@ function PassageThread({ question, postId, onSaved }: {
       setBusy(false);
     }
   }
-  return <div className="passage-thread">
-    {question.answer && <div className="passage-activity-reply"><strong>Writer</strong><span className="passage-thread-context"> replied</span><p>{question.answer}</p></div>}
-    {question.followups?.map((followup) => <Fragment key={followup.id}>
-      <div className="passage-thread-turn">
-        <strong>{question.name}</strong><span className="passage-thread-context"> replied to writer</span><p>{followup.body}</p>
-        {!followup.approved && <small>Awaiting approval</small>}
-      </div>
-      {followup.answer && <div className="passage-activity-reply"><strong>Writer</strong><span className="passage-thread-context"> replied to {question.name}</span><p>{followup.answer}</p></div>}
-    </Fragment>)}
+  const showHistory = !answeredAbove || question.followups?.length;
+  return <div className={showHistory ? "passage-thread" : undefined}>
+    <ThreadHistory question={question} answeredAbove={answeredAbove} />
     {question.answer && question.canReply && !replying && <button type="button" className="passage-thread-action" onClick={() => setReplying(true)}>Reply to writer</button>}
     {replying && <form className="passage-thread-form" onSubmit={submit}>
       <label>Your reply<textarea required maxLength={10000} rows={3} value={body} onChange={(event) => setBody(event.target.value)} /></label>
@@ -491,6 +529,18 @@ function PassageThread({ question, postId, onSaved }: {
     </form>}
     {message && <p role="status" className="passage-thread-status">{message}</p>}
   </div>;
+}
+function ThreadHistory({ question, answeredAbove }: { question: PassageQuestion; answeredAbove: boolean }) {
+  return <>
+    {!answeredAbove && question.answer && <div className="passage-activity-reply"><strong>Writer</strong><span className="passage-thread-context"> replied</span><p>{question.answer}</p></div>}
+    {question.followups?.map((followup) => <Fragment key={followup.id}>
+      <div className="passage-thread-turn">
+        <strong>{question.name}</strong><span className="passage-thread-context"> replied to writer</span><p>{followup.body}</p>
+        {!followup.approved && <small>Awaiting approval</small>}
+      </div>
+      {followup.answer && <div className="passage-activity-reply"><strong>Writer</strong><span className="passage-thread-context"> replied to {question.name}</span><p>{followup.answer}</p></div>}
+    </Fragment>)}
+  </>;
 }
 function isConversation(
   panel: Panel,
@@ -538,13 +588,25 @@ function groupAnchors(questions: PassageQuestion[], reactions: PassageReaction[]
 function measureMark(content: HTMLElement, origin: DOMRect, group: MarkGroup): Mark | null {
   const { quote, occurrence } = group;
   const range = hasActiveAnchor(group) ? passageRange(content, quote, occurrence) : null;
-  const fallback = passagePosition(content, anchorPosition(group));
+  const fallback = range ? null : passagePosition(content, anchorPosition(group));
   if (!range && !fallback) return null;
   const rects = range ? rangeRects(range, origin) : [];
+  if (range && !rects.length) return null;
+  // A question count and pin fit next to the text in much less room than a row of emoji.
+  const width = group.reactions.length ? 160 : 76;
+  return { rects, ...group, ...markPlacement(range, fallback, rects, origin, width) };
+}
+function markPlacement(range: Range | null, fallback: Element | null, rects: Mark["rects"], origin: DOMRect, width: number) {
   const block = range ? range.endContainer.parentElement?.closest("p, li, blockquote") : fallback;
-  const blockRect = block?.getBoundingClientRect();
-  const beside = !!range && !!block && !hasFollowingText(range, block);
-  return { rects, ...group, ...markPlacement(rects, blockRect, origin, beside) };
+  const blockRect = block?.getBoundingClientRect() || origin;
+  const allowBeside = !!range && !!block && !hasFollowingText(range, block);
+  const last = rects[rects.length - 1];
+  const right = blockRect.right - origin.left;
+  const beside = allowBeside && last.left + last.width + 8 + width <= right;
+  return {
+    chipLeft: beside ? last.left + last.width + 8 : Math.max(0, right - width),
+    chipTop: beside ? last.top + last.height / 2 : blockRect.bottom - origin.top + 16,
+  };
 }
 function hasFollowingText(range: Range, block: Element) {
   const tail = range.cloneRange();
@@ -559,22 +621,14 @@ function anchorPosition(group: MarkGroup) {
   return group.questions[0]?.position ?? group.reactions[0]?.position ?? 0;
 }
 function rangeRects(range: Range, origin: DOMRect) {
-  return [...range.getClientRects()].map((rect) => ({ left: rect.left - origin.left, top: rect.top - origin.top, width: rect.width, height: rect.height }));
-}
-function markPlacement(rects: Mark["rects"], blockRect: DOMRect | undefined, origin: DOMRect, allowBeside: boolean) {
-  const block = blockRect || origin;
-  const last = rects[rects.length - 1];
-  const right = block.right - origin.left;
-  const beside = allowBeside && !!last && last.left + last.width + 144 <= right;
-  return {
-    chipLeft: beside ? last.left + last.width + 8 : Math.max(0, right - 136),
-    chipTop: beside ? last.top + last.height / 2 : block.bottom - origin.top + 16,
-  };
+  return [...range.getClientRects()].filter(rect => rect.width > 0 && rect.height > 0)
+    .map(rect => ({ left: rect.left - origin.left, top: rect.top - origin.top, width: rect.width, height: rect.height }));
 }
 
 type ActionProps = {
   data: InteractionData;
   quote: string;
+  occurrence?: number;
   menuTop: number;
   menuLeft?: number;
   open: (panel: Panel, passage?: string, trigger?: HTMLElement) => void;
@@ -592,7 +646,7 @@ export function PassageActions(props: ActionProps) {
 function hasArticleTools(data: InteractionData) {
   return data.notesEnabled || data.subscriber;
 }
-function SelectedPassageActions({ data, quote, menuTop, menuLeft = 0, open, dismiss, react, canFlag, onCite }: ActionProps) {
+function SelectedPassageActions({ data, quote, occurrence, menuTop, menuLeft = 0, open, dismiss, react, canFlag, onCite }: ActionProps) {
   const menu = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const node = menu.current;
@@ -613,6 +667,7 @@ function SelectedPassageActions({ data, quote, menuTop, menuLeft = 0, open, dism
     </div>
     <div className="passage-selection-actions">
       {onCite && <button type="button" onClick={onCite}><Quote size={15} aria-hidden="true" /> Create citation</button>}
+      {pinnedAnswer(data.questions, quote, occurrence) && <button type="button" onClick={() => open("activity")}><Pin size={15} aria-hidden="true" /> View pinned answer</button>}
       {data.questionMode === "open" && <button type="button" onClick={() => open("ask")}><MessageCircle size={15} /> Ask a question</button>}
       {data.notesEnabled && <button type="button" onClick={() => open("notes")}><StickyNote size={15} /> Note</button>}
       {canFlag && <button type="button" onClick={() => open("flag")}><Flag size={15} /> Suggest a fix</button>}

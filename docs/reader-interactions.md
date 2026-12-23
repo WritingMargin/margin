@@ -10,9 +10,23 @@ Opening the link scrolls to the selected passage and highlights it. Links distin
 
 Reaction emojis and their counts appear beside the highlighted passage. The conversation count is separate, and clicking the marker opens the passage activity. In that activity view, **Add reaction** opens the same emoji choices available from the text-selection menu.
 
-After the writer answers a passage question, the reader who asked it can open the highlighted passage and choose **Reply to writer**. The follow-up stays in the same conversation. It follows the publication’s comment approval policy, and the writer can approve and answer it in **Readers → Conversations**. The reader can send another follow-up after the writer answers the previous one.
+## Needs attention and Answer Once
 
-Questions and article comments share **Readers → Conversations**, with server-side filters for pending/all submissions and each contribution type. Private notes are available only to the signed-in reader who wrote them. Email addresses are never included in public responses. The old `/admin/comments` URL still opens the shared inbox. Historical public-note records remain stored for data preservation but are excluded from public and moderation responses.
+Publication owners can open **Readers → Conversations** to see **Needs attention**. It brings together comments awaiting approval, unanswered passage questions and follow-ups, suggested fixes, and guide reports. A fix accepted into a working draft stays here until the reviewed change is published. Choose **All** for resolved items and earlier replies. The type filter works in either view. The counts refer to inbox rows, so several questions about one passage can count as one item.
+
+To answer several readers together, open the passage in the inbox.
+
+1. Approve the questions you want to make public. Review the checked questions and deselect any that need a different answer. The inbox groups exact selections on the same occurrence in one post, up to 100 at a time. Larger groups of three or more eligible questions start unchecked.
+2. Enter a **Public answer** and choose **Reply & pin**. The button shows how many questions you selected. Each question gets a reply in its own thread. An alert opens the conversation at the highlighted passage.
+3. Readers can click the highlight or its comment bubble to see **Author’s answer** above the discussion. Selecting the same words offers **View pinned answer** just above **Ask a question**. For a new matching question, **Use pinned answer** fills the reply for review. To reply individually without pinning, choose **Manage** beside the question.
+
+Each passage has one pin. In **All**, choose **Unpin** to remove the pin while keeping the individual replies, or **Pin answer** to feature an existing reply. Replacing a pin preserves previous replies. Changing, unapproving, or deleting the source reply’s question can remove the pin. If an edit makes the selected text missing or ambiguous, the pin is removed. A stale submission asks you to reload and review the passage.
+
+The reader who asked a question can open the highlighted passage and choose **Reply to writer**. The follow-up stays in the same conversation and follows the publication’s approval policy. A new follow-up returns the thread to **Needs attention**. The reader can send another after the writer answers.
+
+Suggested fixes and guide reports stay private during review. They cannot be included in a public batch reply. Private notes are available only to their author and never enter the inbox. Email addresses stay out of public responses. The old `/admin/comments` URL opens the shared inbox, and `/admin/readers?tab=flags` shows fixes and guide reports together. Historical public-note records remain excluded from public and moderation responses.
+
+## Other reader tools
 
 Readers can react to a selected passage with an emoji after signing in. The selected passage displays the reaction and its count. On desktop, count markers in the right margin open passage activity. On small screens, count chips at the end of the paragraph open a bottom sheet. Private notes open in the reader’s Notes sidebar for later review.
 

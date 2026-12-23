@@ -10,6 +10,7 @@ export type PassageQuestion = {
   body: string;
   quote: string;
   answer: string;
+  pinned?: boolean;
   anchor_status: "active" | "detached" | "earlier";
   section_anchor_status?: "active" | "earlier";
   position?: number;

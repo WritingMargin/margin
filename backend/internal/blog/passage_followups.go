@@ -23,7 +23,7 @@ func (a *App) readerQuestionFollowups(ctx context.Context, questionID, readerID 
 		return a.questionFollowups(ctx, questionID, true)
 	}
 	result := []Row{}
-	for _, row := range a.DB.Must(ctx, "SELECT id,body,answer,approved,created_at FROM passage_followups WHERE question_id=$1 AND (approved=TRUE OR reader_id=$2) ORDER BY created_at,id", questionID, readerID) {
+	for _, row := range a.DB.Must(ctx, "SELECT id,body,CASE WHEN approved THEN answer ELSE '' END AS answer,approved,created_at FROM passage_followups WHERE question_id=$1 AND (approved=TRUE OR reader_id=$2) ORDER BY created_at,id", questionID, readerID) {
 		result = append(result, Row{"id": row["id"], "body": row["body"], "answer": row["answer"], "approved": row["approved"], "createdAt": row["created_at"]})
 	}
 	return result
@@ -46,7 +46,7 @@ func (a *App) createPassageFollowup(w http.ResponseWriter, r *http.Request) {
 	if question.str("answer") == "" {
 		fail(409, "The writer has not replied to this question yet.")
 	}
-	if first(a.DB.Must(r.Context(), "SELECT id FROM passage_followups WHERE question_id=$1 AND answer='' ORDER BY created_at DESC LIMIT 1", question["comment_id"])) != nil {
+	if first(a.DB.Must(r.Context(), "SELECT id FROM passage_followups WHERE question_id=$1 AND (answer='' OR approved=FALSE) LIMIT 1", question["comment_id"])) != nil {
 		fail(409, "Wait for the writer to reply before sending another follow-up.")
 	}
 	input := body(w, r)
@@ -63,30 +63,30 @@ func (a *App) createPassageFollowup(w http.ResponseWriter, r *http.Request) {
 func (a *App) moderatePassageFollowup(w http.ResponseWriter, r *http.Request) {
 	input := body(w, r)
 	strict(input, "approved", "answer")
-	if _, ok := input["approved"]; !ok {
-		if _, ok := input["answer"]; !ok {
-			fail(400, "Provide an answer or approval status.")
-		}
-	}
-	followup := first(a.DB.Must(r.Context(), "SELECT f.id,f.approved,f.answer FROM passage_followups f WHERE f.id=$1 AND f.question_id=$2", r.PathValue("followup"), r.PathValue("id")))
-	if followup == nil {
-		fail(404, "Follow-up not found.")
-	}
-	approved := followup.yes("approved")
-	answer := followup.str("answer")
+	var approved, answer any
 	if _, ok := input["approved"]; ok {
 		approved = booleanField(input, "approved")
 	}
 	if _, ok := input["answer"]; ok {
 		answer = stringField(input, "answer", 0, 10000, true)
 	}
-	a.DB.Must(r.Context(), "UPDATE passage_followups SET approved=$1,answer=$2 WHERE id=$3", approved, answer, followup["id"])
-	if answer != "" && followup.str("answer") == "" && approved {
-		recipient := first(a.DB.Must(r.Context(), `SELECT f.reader_id,c.post_id FROM passage_followups f
-			JOIN passage_questions q ON q.comment_id=f.question_id JOIN comments c ON c.id=q.comment_id WHERE f.id=$1`, followup["id"]))
-		if recipient != nil {
-			a.insertReaderAlert(r.Context(), recipient.str("reader_id"), "author_answered", recipient.str("post_id"), r.PathValue("id"), "followup-answer:"+followup.str("id"), "The author answered you")
-		}
+	if approved == nil && answer == nil {
+		fail(400, "Provide an answer or approval status.")
 	}
+	ctx := r.Context()
+	tx, err := a.DB.SQL.BeginTx(ctx, nil)
+	must(err)
+	defer tx.Rollback()
+	question := a.questionForAnswer(ctx, tx, r.PathValue("id"), "")
+	followup := a.queryPostTransaction(ctx, tx, `UPDATE passage_followups
+		SET approved=COALESCE($1,approved), answer=COALESCE($2,answer)
+		WHERE id=$3 AND question_id=$4 RETURNING id,reader_id,approved,answer`, approved, answer, r.PathValue("followup"), question["id"])
+	if followup == nil {
+		fail(404, "Follow-up not found.")
+	}
+	if followup.yes("approved") && followup.str("answer") != "" {
+		a.alertQuestionReply(ctx, tx, question, followup.str("reader_id"), "followup-answer:"+followup.str("id"))
+	}
+	must(tx.Commit())
 	send(w, 200, Row{"ok": true})
 }

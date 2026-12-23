@@ -60,7 +60,7 @@ function GuideResults({ guide }: { guide: Guide }) {
       {!data.readers.length && <p>No saved reader activity on this page.</p>}
       {data.readers.map(reader => <ReaderResponse key={reader.id} reader={reader} steps={data.steps} guideId={guide.id} />)}
       <GuidePagination offset={offset} hasMore={data.hasMore} onChange={setOffset} label="Guide readers" />
-      <a href={sitePath("/admin/readers?tab=flags")}>Review reported problems in Feedback</a>
+      <a href={sitePath("/admin/readers?kind=guides")}>Review guide reports in the inbox</a>
     </>}
   </>;
 }

@@ -662,6 +662,9 @@ html:has(dialog.passage-dialog[open]) {
   border-radius: 6px;
   margin-top: 12px;
 }
+.passage-answer.pinned-answer {
+  margin-bottom: 12px;
+}
 .question-moderation {
   padding: 16px;
   border: 1px solid #ddd;

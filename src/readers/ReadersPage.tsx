@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from "react";
+import type { KeyboardEvent } from "react";
 import PageHeading from "../components/PageHeading";
 import ScrollTabs from "../components/ScrollTabs";
 import CommentsAdmin from "../admin/CommentsAdmin";
@@ -7,8 +7,8 @@ import type { ReadersTab } from "../admin-route";
 import ReaderSettings from "./ReaderSettings";
 import Subscribers from "./Subscribers";
 import Campaigns from "./Campaigns";
-import FlagsAdmin from "./FlagsAdmin";
 import GuideAnalytics from "./GuideAnalytics";
+import { inboxType } from "./inbox";
 import "./readers.css";
 
 const tabs: { id: ReadersTab; label: string }[] = [
@@ -20,7 +20,6 @@ const tabs: { id: ReadersTab; label: string }[] = [
 ];
 export default function ReadersPage({ state }: { state: AdminController }) {
   const tab = state.route.readersTab === "flags" ? "conversations" : state.route.readersTab || "conversations";
-  const [feedbackOpen, setFeedbackOpen] = useState(state.route.readersTab === "flags");
   const open = (readersTab: ReadersTab) =>
     state.navigate({ view: "readers", readersTab });
   async function arrow(event: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -40,7 +39,7 @@ export default function ReadersPage({ state }: { state: AdminController }) {
       <PageHeading
         label="A PLACE FOR YOUR READERS"
         title="Readers"
-        description="Subscriptions, conversations, and a little space to think."
+        description="Reply to readers, review feedback and manage subscriptions."
       />
       <ScrollTabs className="settings-tabs" role="tablist" label="Readers">
         {tabs.map((item, index) => (
@@ -66,24 +65,17 @@ export default function ReadersPage({ state }: { state: AdminController }) {
         aria-labelledby={`readers-tab-${tab}`}
       >
         {tab === "conversations" && (
-          <div className="readers-conversations">
-            <details className="reader-detail reader-feedback-detail" open={feedbackOpen} onToggle={(event) => setFeedbackOpen(event.currentTarget.open)}>
-              <summary>Feedback</summary>
-              <div className="reader-detail-body"><FlagsAdmin embedded notify={state.notify} /></div>
-            </details>
-            <CommentsAdmin
-              embedded
-              notify={state.notify}
-              filter={state.route.filter || "pending"}
-              setFilter={(filter) =>
-                void state.navigate({
-                  view: "readers",
-                  readersTab: "conversations",
-                  filter,
-                })
-              }
-            />
-          </div>
+          <CommentsAdmin
+            notify={state.notify}
+            filter={state.route.filter || "pending"}
+            kind={inboxType(state.route)}
+            onChange={(filter, type) => void state.navigate({
+              view: "readers",
+              readersTab: "conversations",
+              filter,
+              inboxKind: type === "all" ? undefined : type,
+            })}
+          />
         )}
         {tab === "subscribers" && <Subscribers />}
         {tab === "guides" && <GuideAnalytics />}

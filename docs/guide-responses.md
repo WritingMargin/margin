@@ -2,7 +2,7 @@
 
 Authors can open **Readers → Guides**, or follow **Guide responses by reader** from Analytics.
 
-Choose a guide to see saved participants, readers who completed every current step, and problem reports. **Step completion** shows counts and percentages for each main heading. Expand a reader to see their completed steps, last saved section, and paginated problem reports. Review and resolve reports through the existing Feedback workflow.
+Choose a guide to see saved participants, readers who completed every current step, and problem reports. **Step completion** shows counts and percentages for each main heading. Expand a reader to see their completed steps, last saved section, and paginated problem reports. Follow the link to **Readers → Conversations** with the **Guide reports** filter to review and resolve problems in the [Needs attention inbox](reader-interactions.md#needs-attention-and-answer-once).
 
 These are current saved responses across all visits, not time-based page analytics or quiz answers. Scrolling saves a place but does not complete a step. Readers explicitly mark completion. Subheadings belong to their main step, and a single H1 title above H2 steps is introductory. Deleted headings no longer count toward completion; reports keep their original step title and message.
 

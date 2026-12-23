@@ -182,6 +182,9 @@ CREATE TABLE IF NOT EXISTS passage_questions (
  anchor_status TEXT NOT NULL DEFAULT 'active' CHECK(anchor_status IN ('active','detached','hidden')),
  applied_policy TEXT NOT NULL DEFAULT '', answer TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS passage_answer_pins (
+ comment_id TEXT PRIMARY KEY REFERENCES passage_questions(comment_id) ON DELETE CASCADE
+);
 CREATE TABLE IF NOT EXISTS passage_followups (
  id TEXT PRIMARY KEY, question_id TEXT NOT NULL REFERENCES passage_questions(comment_id) ON DELETE CASCADE,
  reader_id TEXT NOT NULL, body TEXT NOT NULL,

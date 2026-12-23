@@ -8,13 +8,6 @@
 .simplified-panel-body > label { font-size:12px; font-weight:600; }
 .simplified-modal .simplified-panel-body textarea { flex:none; height:clamp(150px,24dvh,220px); min-height:150px; width:100%; box-sizing:border-box; padding:12px; border:1px solid #dcdcd5; border-radius:10px; resize:vertical; background:#fff; color:#252525; font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace; }
 .simplified-panel-options { display:grid; gap:8px; }
-.simplified-panel-options .simplified-panel-check { position:relative; display:flex; align-items:center; gap:12px; min-height:48px; margin:0; padding:8px 12px; border:1px solid #e0e5d9; border-radius:10px; background:#fff; color:#405035; font-size:13px; font-weight:500; cursor:pointer; box-sizing:border-box; }
-.simplified-panel-check:hover { background:#f8faf5; }
-.simplified-panel-check:has(input:checked) { border-color:#b8c8ab; background:#f5f7f0; }
-.simplified-panel-check input { position:absolute; width:1px; height:1px; margin:0; opacity:0; }
-.simplified-check-box { display:grid; place-items:center; flex:none; width:21px; height:21px; border:1.5px solid #9fa995; border-radius:6px; background:#fff; color:transparent; box-sizing:border-box; }
-.simplified-panel-check input:checked + .simplified-check-box { border-color:#435b36; background:#435b36; color:#fff; }
-.simplified-panel-check input:focus-visible + .simplified-check-box { outline:2px solid #435b36; outline-offset:3px; }
 .simplified-modal .simplified-panel-footer { justify-content:flex-end; align-items:center; gap:10px; }
 .simplified-panel-footer .button { white-space:nowrap; }
 .simplified-modal .dialog-footer .simplified-public-link { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-width:0; min-height:44px; padding:10px 14px; border:1px solid #dfe5d8; border-radius:10px; background:#fff; color:#405035; font-size:12px; font-weight:500; text-decoration:none; }

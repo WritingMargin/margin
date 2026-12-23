@@ -24,6 +24,7 @@ export type MediaTab = "uploads" | "link" | "library" | "defaults";
 export type SettingsTab = "general" | "seo" | "pwa" | "integrations" | "team";
 export type ReadersTab =
   "conversations" | "flags" | "guides" | "subscribers" | "campaigns" | "settings";
+export type InboxKind = "questions" | "comments" | "flags" | "guides" | "feedback";
 export interface AdminRoute {
   view: AdminView;
   postId?: string;
@@ -32,6 +33,7 @@ export interface AdminRoute {
   section?: DesignSection;
   mode?: EditorMode;
   filter?: "pending" | "all";
+  inboxKind?: InboxKind;
   mediaTab?: MediaTab;
   settingsTab?: SettingsTab;
   seoProvider?: "google";
@@ -50,7 +52,7 @@ const entryRoutes: Record<string, (query: URLSearchParams) => AdminRoute> = {
   "/admin/readers": (query) => ({
     view: "readers",
     readersTab: readersTab(query.get("tab")),
-    filter: query.get("filter") === "all" ? "all" : "pending",
+    ...inboxFilters(query),
   }),
   "/admin/settings": (query) => ({
     view: "settings",
@@ -70,9 +72,18 @@ const entryRoutes: Record<string, (query: URLSearchParams) => AdminRoute> = {
   }),
   "/admin/comments": (query) => ({
     view: "comments",
-    filter: query.get("filter") === "all" ? "all" : "pending",
+    ...inboxFilters(query),
   }),
 };
+function inboxFilters(query: URLSearchParams): Pick<AdminRoute, "filter" | "inboxKind"> {
+  const kind = query.get("kind");
+  const filters: Pick<AdminRoute, "filter" | "inboxKind"> = {
+    filter: query.get("filter") === "all" ? "all" : "pending",
+  };
+  if (kind === "questions" || kind === "comments" || kind === "flags" || kind === "guides" || kind === "feedback")
+    filters.inboxKind = kind;
+  return filters;
+}
 function readersTab(value: string | null): ReadersTab {
   return value === "flags" || value === "guides" || value === "subscribers" ||
     value === "settings" ||
@@ -124,13 +135,8 @@ const routeUrls: Partial<Record<AdminView, (route: AdminRoute) => string>> = {
     route.noteId
       ? `/admin/notes/${encodeURIComponent(route.noteId)}`
       : "/admin/notes",
-  readers: (route) => {
-    const query = new URLSearchParams();
-    if (route.readersTab && route.readersTab !== "conversations")
-      query.set("tab", route.readersTab);
-    if (route.filter === "all") query.set("filter", "all");
-    return `/admin/readers${query.size ? `?${query}` : ""}`;
-  },
+  readers: inboxUrl,
+  comments: inboxUrl,
   settings: (route) => {
     const query = new URLSearchParams();
     if (route.settingsTab && route.settingsTab !== "general") query.set("tab", route.settingsTab);
@@ -145,11 +151,17 @@ const routeUrls: Partial<Record<AdminView, (route: AdminRoute) => string>> = {
     return `/admin/posts/${encodeURIComponent(route.postId || "new")}${query.size ? `?${query}` : ""}`;
   },
   designer: (route) => `/admin/designer/${route.section || "homepage"}`,
-  comments: (route) =>
-    `/admin/comments${route.filter === "all" ? "?filter=all" : ""}`,
   media: (route) =>
     `/admin/media${route.mediaTab && route.mediaTab !== "uploads" ? `?tab=${route.mediaTab}` : ""}`,
 };
+function inboxUrl(route: AdminRoute): string {
+  const query = new URLSearchParams();
+  if (route.view === "readers" && route.readersTab && route.readersTab !== "conversations")
+    query.set("tab", route.readersTab);
+  if (route.filter === "all") query.set("filter", "all");
+  if (route.inboxKind) query.set("kind", route.inboxKind);
+  return `/admin/${route.view}${query.size ? `?${query}` : ""}`;
+}
 export function adminUrl(route: AdminRoute): string {
   return sitePath(routeUrls[route.view]?.(route) ?? `/admin/${route.view}`);
 }

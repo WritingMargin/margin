@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
 import "./fonts";
 import "./styles.css";
+import "./components/checkbox.css";
 import "./admin/workspace-settings.css";
 import { RouteError } from "./routes/error";
 import StartupScreen from "./StartupScreen";

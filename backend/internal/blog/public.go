@@ -171,7 +171,9 @@ func usePreferredArticleView(w http.ResponseWriter, r *http.Request, slug string
 		}
 		http.SetCookie(w, &http.Cookie{Name: "margin_reading_view", Value: view, Path: sitePath("/"), MaxAge: 365 * 24 * 60 * 60, Secure: r.TLS != nil, SameSite: http.SameSiteLaxMode})
 	}
-	if !simplified && available && r.URL.Query().Get("view") != "standard" {
+	// A reply alert targets a passage in the full article. Keep the reader's
+	// preferred view for their next visit without redirecting this deep link.
+	if !simplified && available && r.URL.Query().Get("view") != "standard" && r.URL.Query().Get("thread") == "" {
 		if preference, err := r.Cookie("margin_reading_view"); err == nil && preference.Value == "simplified" {
 			http.Redirect(w, r, sitePath("/post/"+url.PathEscape(slug)+"/simplified"), http.StatusFound)
 			return true

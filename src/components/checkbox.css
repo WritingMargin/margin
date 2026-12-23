@@ -1,0 +1,7 @@
+label.margin-checkbox { position:relative; display:flex; align-items:center; gap:12px; min-height:48px; margin:0; padding:8px 12px; border:1px solid #e0e5d9; border-radius:10px; background:#fff; color:#405035; font-size:13px; font-weight:500; cursor:pointer; box-sizing:border-box; }
+.margin-checkbox:hover { background:#f8faf5; }
+.margin-checkbox:has(input:checked) { border-color:#b8c8ab; background:#f5f7f0; }
+.margin-checkbox input { position:absolute; width:1px; height:1px; margin:0; opacity:0; }
+.margin-checkbox-box { display:grid; place-items:center; flex:none; width:21px; height:21px; border:1.5px solid #9fa995; border-radius:6px; background:#fff; color:transparent; box-sizing:border-box; }
+.margin-checkbox input:checked + .margin-checkbox-box { border-color:#435b36; background:#435b36; color:#fff; }
+.margin-checkbox input:focus-visible + .margin-checkbox-box { outline:2px solid #435b36; outline-offset:3px; }

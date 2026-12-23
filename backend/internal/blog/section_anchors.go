@@ -58,7 +58,9 @@ func (a *App) insertAnchor(ctx context.Context, tx *sql.Tx, id string, post Row,
 }
 
 func (a *App) reconcileAnchors(ctx context.Context, tx *sql.Tx, post Row, oldText, newText string) {
-	query, args := a.DB.adapt("SELECT id,quote,position,occurrence FROM section_anchors WHERE post_id=$1 AND quote<>''", []any{post["id"]})
+	query, args := a.DB.adapt(`SELECT sa.id,sa.quote,sa.position,sa.occurrence,pin.comment_id IS NOT NULL
+		FROM section_anchors sa LEFT JOIN passage_answer_pins pin ON pin.comment_id=sa.id
+		WHERE sa.post_id=$1 AND sa.quote<>''`, []any{post["id"]})
 	rows, err := tx.QueryContext(ctx, query, args...)
 	must(err)
 	defer rows.Close()
@@ -66,8 +68,9 @@ func (a *App) reconcileAnchors(ctx context.Context, tx *sql.Tx, post Row, oldTex
 	for rows.Next() {
 		var id, quote string
 		var position, occurrence int
-		must(rows.Scan(&id, &quote, &position, &occurrence))
-		items = append(items, Row{"id": id, "quote": quote, "position": position, "occurrence": occurrence})
+		var pinned bool
+		must(rows.Scan(&id, &quote, &position, &occurrence, &pinned))
+		items = append(items, Row{"id": id, "quote": quote, "position": position, "occurrence": occurrence, "pinned": pinned})
 	}
 	must(rows.Err())
 	must(rows.Close())
@@ -84,8 +87,22 @@ func (a *App) reconcileAnchors(ctx context.Context, tx *sql.Tx, post Row, oldTex
 		if status == "active" {
 			occurrence = strings.Count(newText[:position], quote)
 		}
+		if item.yes("pinned") && !preserveAnswerPin(item, oldText, newText, mapped, position, occurrence) {
+			a.execInteraction(ctx, tx, "DELETE FROM passage_answer_pins WHERE comment_id=$1", item["id"])
+		}
 		a.execInteraction(ctx, tx, "UPDATE section_anchors SET position=$1,anchor_status=$2,occurrence=$3 WHERE id=$4", position, status, occurrence, item["id"])
 	}
+}
+
+// Replies can stay on earlier versions. Only carry a public pin across an edit
+// if its quote survives and repeated copies did not become ambiguous.
+func preserveAnswerPin(anchor Row, before, after string, mapped, position, occurrence int) bool {
+	quote := anchor.str("quote")
+	count := strings.Count(before, quote)
+	if count == 0 || count != strings.Count(after, quote) {
+		return false
+	}
+	return count == 1 || (position == mapped && occurrence == anchor["occurrence"].(int))
 }
 
 func nearestQuotePosition(text, quote string, target int) int {

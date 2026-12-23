@@ -8,6 +8,7 @@ import (
 
 func (a *App) readerAdminRoutes() {
 	a.guideAnalyticsRoutes()
+	a.mux.HandleFunc("GET /api/readers/inbox", a.readerInbox)
 	a.mux.HandleFunc("GET /api/settings/readers", func(w http.ResponseWriter, r *http.Request) { send(w, 200, a.readerPreferences(r.Context())) })
 	a.mux.HandleFunc("PUT /api/settings/readers", a.saveReaderPreferences)
 	a.mux.HandleFunc("GET /api/readers/subscribers", a.readerSubscribers)

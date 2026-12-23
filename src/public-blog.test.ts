@@ -340,6 +340,28 @@ test("canonical public design renders each section and preserves content visibil
     assert.match(activityNotes, /Add reaction/);
     assert.match(activityNotes, /Add a note<\/button>/);
     assert.doesNotMatch(activityNotes, /Notes on this passage|Your private notes|<details/);
+    const answered = {quote: "Resize the photo.", occurrence: 0, name: "Mia", body: "Which side?", answer: "Use the longest side.", anchor_status: "active"};
+    const sharedReply = renderToStaticMarkup(createElement(PassageActivity, {
+      quote: answered.quote, occurrence: 0, postId: "one",
+      initialSection: { reactions: [], entries: [
+        {kind: "question", item: {...answered, id: "1", canReply: true}},
+        {kind: "question", item: {...answered, id: "2", pinned: true, name: "Sam", body: "Width or height?"}},
+        {kind: "question", item: {...answered, id: "3", answer: "Different answer."}},
+      ]},
+    }));
+    assert.equal(sharedReply.split(answered.answer).length - 1, 1);
+    assert.equal(sharedReply.split("Answered above").length - 1, 2);
+    assert.match(sharedReply, /Different answer\./);
+    assert.match(sharedReply, /Reply to writer/);
+    assert.match(sharedReply, /class="passage-answer pinned-answer"/);
+    assert.doesNotMatch(sharedReply, /<details|margin-accordion/);
+    assert.ok(sharedReply.indexOf(answered.answer) < sharedReply.indexOf(answered.body));
+    const selection = (occurrence: number) => renderToStaticMarkup(createElement(PassageActions, {
+      data: {...openData, questions: [{...answered, id: "q2", pinned: true, occurrence: 1, createdAt: "2026-12-22", anchor_status: "active"}]},
+      quote: answered.quote, occurrence, menuTop: 0, open() {}, dismiss() {},
+    }));
+    assert.match(selection(1), /View pinned answer.*Ask a question/);
+    assert.doesNotMatch(selection(0), /View pinned answer/);
     const minimal = structuredClone(defaultTheme);
     Object.assign(minimal.homepage, { showHero: false, showSearch: false, showTopicFilters: false, showPostCount: false, showFeedHeading: false, showFeatured: false, showNumbers: false, cardStyle: "filled", imageRatio: "portrait", gridColumns: "three" });
     const minimalHome = renderToStaticMarkup(createElement(BlogHomepage, { theme: minimal, posts: [{ ...sample, featured: true }], preview: true }));

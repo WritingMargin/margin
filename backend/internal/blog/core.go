@@ -435,13 +435,23 @@ func (a *App) comments(w http.ResponseWriter, r *http.Request) {
 func (a *App) moderateComment(w http.ResponseWriter, r *http.Request) {
 	input := body(w, r)
 	approved := booleanField(input, "approved")
-	row := first(a.DB.Must(r.Context(), "UPDATE comments SET approved=$1 WHERE id=$2 AND NOT EXISTS (SELECT 1 FROM public_notes n WHERE n.comment_id=comments.id) AND NOT EXISTS (SELECT 1 FROM comment_submissions s WHERE s.comment_id=comments.id AND s.email_required=TRUE AND s.verified_at IS NULL) RETURNING *", approved, r.PathValue("id")))
+	ctx := r.Context()
+	tx, err := a.DB.SQL.BeginTx(ctx, nil)
+	must(err)
+	defer tx.Rollback()
+	row := a.queryPostTransaction(ctx, tx, "UPDATE comments SET approved=$1 WHERE id=$2 AND NOT EXISTS (SELECT 1 FROM public_notes n WHERE n.comment_id=comments.id) AND NOT EXISTS (SELECT 1 FROM comment_submissions s WHERE s.comment_id=comments.id AND s.email_required=TRUE AND s.verified_at IS NULL) RETURNING *", approved, r.PathValue("id"))
 	if row == nil {
-		if first(a.DB.Must(r.Context(), "SELECT id FROM comments c WHERE id=$1 AND NOT EXISTS (SELECT 1 FROM public_notes n WHERE n.comment_id=c.id)", r.PathValue("id"))) == nil {
+		if a.queryPostTransaction(ctx, tx, "SELECT id FROM comments c WHERE id=$1 AND NOT EXISTS (SELECT 1 FROM public_notes n WHERE n.comment_id=c.id)", r.PathValue("id")) == nil {
 			fail(404, "Comment not found.")
 		}
 		fail(409, "Verify the commenter’s email before approving this contribution.")
 	}
+	if !approved {
+		a.execInteraction(ctx, tx, "DELETE FROM passage_answer_pins WHERE comment_id=$1", row["id"])
+	} else if question := a.questionForAnswer(ctx, tx, row.str("id"), ""); question.str("answer") != "" {
+		a.alertQuestionReply(ctx, tx, question, question.str("reader_id"), "question-answer:"+question.str("id"))
+	}
+	must(tx.Commit())
 	send(w, 200, comment(row, true))
 }
 func (a *App) deleteComment(w http.ResponseWriter, r *http.Request) {

@@ -53,7 +53,7 @@ export function trackGuideProgress(root: HTMLElement, id: string, revision: stri
   function leave() { if (ready) { pending = currentGuideSection(root); void flush(); } }
   function visibility() { if (document.visibilityState === "hidden") leave(); }
   function resume(section: string) {
-    if (location.hash || moved) return;
+    if (location.hash || moved || new URLSearchParams(location.search).get("thread")) return;
     const heading = guideHeadings(root).find(el => el.id === section);
     heading?.scrollIntoView({ behavior: "instant", block: "start" });
   }

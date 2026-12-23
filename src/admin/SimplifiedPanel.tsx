@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, ExternalLink, X } from "lucide-react";
+import { ExternalLink, X } from "lucide-react";
+import { Checkbox } from "../components/Checkbox";
 import { api, json } from "../api";
 import { sitePath } from "../base-path";
 import { useOverlayFocus } from "../useOverlayFocus";
@@ -169,8 +170,8 @@ function SimplifiedControls({ state }: { state: State }) {
     <label htmlFor="simplified-content" className="sr-only">Simplified article text</label>
     <textarea id="simplified-content" value={state.content} onChange={event => state.setContent(event.target.value)} maxLength={16000} rows={8} />
     <div className="simplified-panel-options">
-      <label className="simplified-panel-check"><input type="checkbox" checked={state.reviewed} onChange={event => state.setReviewed(event.target.checked)} /><span className="simplified-check-box" aria-hidden="true"><Check size={15} /></span><span>Reviewed by the writer</span></label>
-      <label className="simplified-panel-check"><input type="checkbox" checked={state.hidden} onChange={event => state.setHidden(event.target.checked)} /><span className="simplified-check-box" aria-hidden="true"><Check size={15} /></span><span>Hide from readers</span></label>
+      <Checkbox checked={state.reviewed} onChange={state.setReviewed}>Reviewed by the writer</Checkbox>
+      <Checkbox checked={state.hidden} onChange={state.setHidden}>Hide from readers</Checkbox>
     </div>
   </>;
 }

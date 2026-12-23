@@ -28,9 +28,10 @@ await build({
       import './src/fonts';
       import './src/styles.css';
       const data = await fetch('/fixture.json').then(r => r.json());
-      const theme = { ...defaultTheme, publicUrl: location.origin + '/publication', name: 'Field Notes', authorProfile: { name: 'Ada Writer' }, comments: { ...defaultTheme.comments, enabled: false, visible: false } };
+      const open = !!data.questions;
+      const theme = { ...defaultTheme, publicUrl: location.origin + '/publication', name: 'Field Notes', authorProfile: { name: 'Ada Writer' }, comments: { ...defaultTheme.comments, enabled: open, visible: open } };
       const post = { id: 'citation-test', slug: 'caf\u00e9', title: 'Ideas worth sharing', status: 'published', revision: data.revision };
-      const interactions = { enabled: false, questionMode: 'hidden', notesEnabled: false, subscriber: false, reactionsEnabled: false, questions: [], reactions: [] };
+      const interactions = { enabled: open, questionMode: open ? 'open' : 'hidden', notesEnabled: false, subscriber: false, reactionsEnabled: false, questions: data.questions || [], reactions: [] };
       createRoot(document.getElementById('root')).render(<main style={{ maxWidth: 680, margin: '100px auto', padding: 20 }}>
         <h1>Ideas worth sharing</h1>
         <PassageInteractions post={post} theme={theme} initialData={interactions}>
@@ -47,6 +48,11 @@ const server = createServer(async (req, res) => {
   if (url.pathname === "/fixture.json") return res.end(JSON.stringify(fixture));
   if (url.pathname.startsWith("/api/")) {
     res.setHeader("Content-Type", "application/json");
+    if (url.pathname.endsWith("/sections")) {
+      const entries = fixture.questions.filter(item => item.quote === url.searchParams.get("quote")
+        && item.occurrence === Number(url.searchParams.get("occurrence"))).map(item => ({ kind: "question", item }));
+      return res.end(JSON.stringify({ entries, reactions: [] }));
+    }
     return res.end(JSON.stringify({ reader: null, providers: [] }));
   }
   if (["/fixture.js", "/fixture.css"].includes(url.pathname)) {
@@ -61,7 +67,7 @@ const base = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE, headless: true });
 const errors = [];
 
-async function select(page, multi = false) {
+async function highlight(page, multi = false) {
   const target = page.locator('[data-paragraph="19"]');
   await target.scrollIntoViewIfNeeded();
   await page.evaluate((multi) => {
@@ -76,8 +82,121 @@ async function select(page, multi = false) {
     start.parentElement.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
     document.dispatchEvent(new Event("selectionchange"));
   }, multi);
+}
+
+async function select(page, multi = false) {
+  await highlight(page, multi);
   await page.getByRole("button", { name: "Create citation", exact: true }).click();
   await page.getByRole("dialog", { name: "Cite this passage" }).waitFor();
+}
+
+async function proseGeometry(page) {
+  return page.locator('[data-paragraph="19"]').evaluate(async paragraph => {
+    await document.fonts.ready;
+    const target = paragraph.getBoundingClientRect();
+    const next = document.querySelector('[data-paragraph="20"]').getBoundingClientRect();
+    return { width: target.width, height: target.height, gap: next.top - target.bottom };
+  });
+}
+
+async function testPinnedAnswer(page, width, originalGeometry) {
+  const answer = "Collect original evidence before drawing a conclusion.";
+  const question = { quote, occurrence: 1, anchor_status: "active", answer, name: "Ada", body: "How does this work?" };
+  fixture = { paragraphs, revision: "original", questions: [
+    { ...question, id: "primary", pinned: true },
+    { ...question, id: "also", name: "Sam", body: "What should I do first?", canReply: true },
+  ] };
+  const url = base + "/publication/post/caf%C3%A9";
+  const marker = page.locator('.passage-activity-marker[aria-label*="2 questions"]');
+  const activity = page.getByRole("dialog", { name: "In the margins" });
+  const pin = activity.locator(".pinned-answer");
+  async function checkPin(text) {
+    await pin.getByText(text, { exact: true }).waitFor();
+    assert.equal(await pin.count(), 1);
+    assert.equal(await activity.getByText(text, { exact: true }).count(), 1, "shared answer appears once");
+    assert.ok(await activity.evaluate(el => el.getBoundingClientRect().left >= 0 && el.getBoundingClientRect().right <= innerWidth));
+  }
+  async function closeAlert(expectedMarker) {
+    await page.keyboard.press("Escape");
+    await activity.waitFor({ state: "hidden" });
+    await page.waitForFunction(() => document.activeElement?.matches(".passage-activity-marker"));
+    assert.ok(await expectedMarker.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      return document.activeElement === el && box.top >= 0 && box.bottom <= innerHeight;
+    }), "the alert returns focus to the right marker in view");
+  }
+  async function checkNoAlert() {
+    await page.locator('[data-paragraph="19"]').waitFor();
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
+    assert.equal(await activity.count(), 0);
+    assert.equal(await page.evaluate(() => window.scrollY), 0);
+  }
+
+  await page.goto(url);
+  await marker.waitFor();
+  assert.match(await marker.getAttribute("aria-label"), /Pinned answer/);
+  await checkNoAlert();
+  assert.deepEqual(await proseGeometry(page), originalGeometry, "a pin leaves the prose and paragraph spacing unchanged");
+  assert.equal(await page.locator(".pinned-answer:visible").count(), 0);
+  assert.ok(!(await page.locator(".passage-article-content").textContent()).includes(answer));
+  assert.ok(await marker.evaluate(el => {
+    const target = document.querySelector('[data-paragraph="19"]').getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    return box.bottom >= target.top && box.top <= target.bottom + 32 &&
+      box.left >= 0 && box.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth;
+  }), "the pin marks the second occurrence without overflowing");
+  await page.locator('[data-paragraph="19"] em').click();
+  await checkPin(answer);
+  if (process.env.MARGIN_BROWSER_SCREENSHOTS) await page.screenshot({ path: path.join(process.env.MARGIN_BROWSER_SCREENSHOTS, `answer-dialog-${width}.png`) });
+  await activity.getByRole("button", { name: "Close", exact: true }).click();
+  await activity.waitFor({ state: "hidden" });
+  await marker.press("Enter");
+  await checkPin(answer);
+  await activity.getByRole("button", { name: "Reply to writer" }).waitFor();
+  for (const item of fixture.questions) await activity.getByText(item.body, { exact: true }).waitFor();
+  await closeAlert(marker);
+  if (process.env.MARGIN_BROWSER_SCREENSHOTS) await page.screenshot({ path: path.join(process.env.MARGIN_BROWSER_SCREENSHOTS, `pin-${width}.png`) });
+
+  await page.goto(url + "?thread=also");
+  await checkPin(answer);
+  await closeAlert(marker);
+  await highlight(page);
+  await page.getByRole("button", { name: "View pinned answer", exact: true }).click();
+  await checkPin(answer);
+  await activity.getByRole("button", { name: "Close", exact: true }).click();
+  await highlight(page);
+  await page.getByRole("button", { name: "Ask a question", exact: true }).click();
+  await page.locator(".passage-composer").getByText(quote, { exact: true }).waitFor();
+  assert.equal(await page.locator(".passage-composer .pinned-answer").count(), 0);
+  await page.keyboard.press("Escape");
+  await select(page, true);
+  await page.getByRole("button", { name: "Copy citation", exact: true }).click();
+  await page.getByText("Citation copied.", { exact: true }).waitFor();
+  const citation = await page.evaluate(() => navigator.clipboard.readText());
+  assert.ok(citation.startsWith(`“${quote} ${paragraphs[20]}”`), "the citation contains only the selected prose");
+  await page.goto(citation.split("\n").at(-1));
+  await assertTarget(page);
+  assert.deepEqual(await proseGeometry(page), originalGeometry);
+
+  await page.goto(url + "?thread=missing");
+  await marker.waitFor();
+  await checkNoAlert();
+  fixture = { ...fixture, paragraphs: paragraphs.map(p => p.replace("Café ideas", "Different ideas")) };
+  await page.goto(url + "?thread=primary");
+  await checkNoAlert();
+  assert.equal(await page.locator(".passage-highlight").count(), 0, "a stale anchor does not highlight unrelated text");
+
+  const adjacent = { ...question, id: "adjacent", pinned: true, quote: "The selected example.", occurrence: 0, answer: "The second example." };
+  fixture = { ...fixture, paragraphs, questions: [...fixture.questions, adjacent] };
+  await page.goto(url + "?thread=adjacent");
+  await checkPin(adjacent.answer);
+  assert.equal(await activity.getByText(answer, { exact: true }).count(), 0);
+  await closeAlert(page.getByRole("button", { name: /The selected example\./ }));
+  assert.deepEqual(await proseGeometry(page), originalGeometry);
+  console.log(`Answer Once marker, alerts, keyboard, replies and citations passed at ${width}px`);
 }
 
 async function assertTarget(page) {
@@ -101,6 +220,7 @@ try {
     page.setDefaultTimeout(10000);
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(base + "/publication/post/caf%C3%A9?tracking=discard");
+    const originalGeometry = await proseGeometry(page);
     await select(page);
     await page.getByRole("button", { name: "Copy citation", exact: true }).click();
     await page.getByText("Citation copied.", { exact: true }).waitFor();
@@ -147,6 +267,7 @@ try {
     await page.getByText("This passage may have changed. The original quote is below.").waitFor();
     assert.equal(await page.locator(".cited-passage-highlight").count(), 0);
     assert.ok((await page.locator(".cited-passage-notice blockquote").textContent()).includes(quote));
+    await testPinnedAnswer(page, width, originalGeometry);
     await context.close();
     console.log(`Citation create/copy/open/reload/resize/multi-paragraph/stale quote passed at ${width}px`);
   }

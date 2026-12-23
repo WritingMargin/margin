@@ -1,40 +1,59 @@
-import { useCallback, useEffect, useState } from "react";
-import { type Comment } from "../../shared/types";
+import { useEffect, useState } from "react";
 import { api } from "../api";
+import type { InboxFilter, InboxPage, InboxType } from "../readers/inbox";
 
-export type ModerationComment = Comment;
-type Kind = "all" | "questions" | "comments";
-type CommentsPage = { comments: ModerationComment[]; hasMore: boolean; counts: { pending: number; total: number } };
+const pageSize = 20;
 
-export function useCommentsAdmin({
-  notify,
-  filter,
-  setFilter,
-}: {
-  notify: (s: string) => void;
-  filter: "pending" | "all";
-  setFilter: (filter: "pending" | "all") => void;
-}) {
-  const [kind, setKind] = useState<Kind>("all");
-  const [offset, setOffset] = useState(0);
-  const [page, setPage] = useState<CommentsPage | null>(null);
-  const [loading, setLoading] = useState(true);
-  const refresh = useCallback(() => {
-    setLoading(true);
-    return api<CommentsPage>(`/comments?status=${filter}&kind=${kind}&offset=${offset}`)
-      .then(setPage)
-      .catch((cause) => notify((cause as Error).message))
-      .finally(() => setLoading(false));
-  }, [filter, kind, offset, notify]);
-  useEffect(() => { void refresh(); }, [refresh]);
+type Response = {
+  path: string;
+  version: number;
+  data?: InboxPage;
+  error?: string;
+};
+
+export function useCommentsAdmin(filter: InboxFilter, kind: InboxType) {
+  const scope = `${filter}:${kind}`;
+  const [position, setPosition] = useState({ scope, offset: 0 });
+  const [version, setVersion] = useState(0);
+  const [result, setResult] = useState<Response>();
+  const offset = position.scope === scope ? position.offset : 0;
+  const path = `/readers/inbox?status=${filter}&kind=${kind}&offset=${offset}`;
+
+  useEffect(() => setPosition({ scope, offset: 0 }), [scope]);
+  useEffect(() => {
+    const controller = new AbortController();
+    const signal = controller.signal;
+    api<InboxPage>(path, { signal }).then(data => {
+      if (signal.aborted) return;
+      // Resolving the last item on a page can remove that page entirely.
+      if (!data.items.length && offset) {
+        const last = Math.max(0, Math.floor((data.counts.selected - 1) / pageSize));
+        setPosition({ scope, offset: Math.min(last * pageSize, offset - pageSize) });
+        return;
+      }
+      setResult({ path, version, data });
+    }).catch(cause => {
+      if (signal.aborted) return;
+      setResult(last => ({
+        path, version,
+        data: last?.path === path ? last.data : undefined,
+        error: (cause as Error).message,
+      }));
+    });
+    return () => controller.abort();
+  }, [path, version, scope, offset]);
+
+  // Preserve open rows and other unsent replies during same-page refreshes.
+  const current = result?.path === path ? result : undefined;
+  const page = current?.data;
   return {
-    notify, filter, setFilter, kind,
-    setKind: (next: Kind) => { setKind(next); setOffset(0); },
-    setOffset, offset,
-    comments: page?.comments || [],
-    hasMore: page?.hasMore || false,
-    counts: page?.counts || { pending: 0, total: 0 },
-    loading, refresh,
+    page,
+    loading: current?.version !== version,
+    error: current?.version === version ? current.error : undefined,
+    refresh: () => setVersion(value => value + 1),
+    pageNumber: offset / pageSize + 1,
+    pageCount: page ? Math.ceil(page.counts.selected / pageSize) : 0,
+    previous: () => setPosition({ scope, offset: Math.max(0, offset - pageSize) }),
+    next: () => setPosition({ scope, offset: offset + pageSize }),
   };
 }
-export type CommentsAdminController = ReturnType<typeof useCommentsAdmin>;

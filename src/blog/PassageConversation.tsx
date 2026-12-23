@@ -1,5 +1,16 @@
 import type { PassageQuestion } from "../../shared/interactions";
+import { Pin } from "lucide-react";
 import PassagePopover, { type PassageAnchor } from "./PassagePopover";
+
+export function PassageAnswer({ answer, pinned = false }: { answer: string; pinned?: boolean }) {
+  return <div className={pinned ? "passage-answer pinned-answer" : "passage-answer"}>
+    {pinned ? <div className="passage-activity-byline">
+      <Pin size={12} aria-hidden="true" /><strong>Author’s answer</strong><span>· Pinned</span>
+    </div> : <strong>Author’s answer</strong>}
+    <p>{answer}</p>
+  </div>;
+}
+
 export default function PassageConversation({
   anchor,
   questions,
@@ -44,16 +55,11 @@ function QuestionList({
           )}
           <strong>{q.name}</strong>
           <p>{q.body}</p>
-          {q.answer && (
-            <div className="passage-answer">
-              <strong>Author’s answer</strong>
-              <p>{q.answer}</p>
-            </div>
-          )}
+          {q.answer && <PassageAnswer answer={q.answer} />}
           {q.followups?.map((followup) => <div className="passage-thread-turn" key={followup.id}>
             <strong>{q.name}</strong><p>{followup.body}</p>
             {!followup.approved && <small>Awaiting approval</small>}
-            {followup.answer && <div className="passage-answer"><strong>Author’s answer</strong><p>{followup.answer}</p></div>}
+            {followup.answer && <PassageAnswer answer={followup.answer} />}
           </div>)}
         </article>
       ))}

@@ -50,6 +50,8 @@ func (a *App) interactionRoutes() {
 	a.mux.HandleFunc("POST /api/public/posts/{id}/questions/{question}/followups", a.createPassageFollowup)
 	a.mux.HandleFunc("POST /api/public/posts/{id}/reactions", a.createPassageReaction)
 	a.mux.HandleFunc("PUT /api/comments/{id}/answer", a.answerQuestion)
+	a.mux.HandleFunc("PUT /api/readers/answer-once", a.answerOnce)
+	a.mux.HandleFunc("DELETE /api/readers/answer-once/{id}", a.unpinAnswer)
 	a.mux.HandleFunc("PATCH /api/comments/{id}/followups/{followup}", a.moderatePassageFollowup)
 	a.readerRoutes()
 	a.readerAdminRoutes()
@@ -69,21 +71,8 @@ func (a *App) requireInteractions(ctx context.Context) {
 func (a *App) publicInteractions(w http.ResponseWriter, r *http.Request) {
 	post := a.publishedInteractionPost(r)
 	config := a.publicInteractionSettings(r.Context())
-	questions := []Row{}
 	reader := a.commentReader(r)
-	if config.str("questions") != "hidden" {
-		for _, row := range a.DB.Must(r.Context(), `SELECT c.*,q.quote,q.anchor_status,q.answer,ca.reader_id,
-			COALESCE(a.anchor_status,'active') AS section_anchor_status,COALESCE(a.position,0) AS position,COALESCE(a.occurrence,0) AS occurrence
-			FROM comments c JOIN passage_questions q ON q.comment_id=c.id
-			LEFT JOIN comment_authors ca ON ca.comment_id=c.id
-			LEFT JOIN section_anchors a ON a.id=c.id
-			WHERE c.post_id=$1 AND c.approved=TRUE AND NOT EXISTS (SELECT 1 FROM comment_submissions s WHERE s.comment_id=c.id AND s.email_required=TRUE AND s.verified_at IS NULL) AND q.anchor_status<>'hidden' ORDER BY c.created_at`, post["id"]) {
-			question := passageQuestion(row)
-			question["followups"] = a.readerQuestionFollowups(r.Context(), row.str("id"), readerIDForQuestion(reader, row))
-			question["canReply"] = reader != nil && row.str("reader_id") == reader.str("id") && first(a.DB.Must(r.Context(), "SELECT id FROM passage_followups WHERE question_id=$1 AND answer='' LIMIT 1", row["id"])) == nil
-			questions = append(questions, question)
-		}
-	}
+	questions := a.sectionQuestions(r.Context(), post, "", 0, config, reader)
 	send(w, 200, Row{"enabled": config["enabled"], "questionMode": config["questions"], "notesEnabled": config["notes"], "reactionsEnabled": true, "questions": questions, "reactions": a.visibleReactions(r.Context(), post.str("id")), "subscriber": reader != nil && reader.str("email") != "", "authorUpdate": a.authorUpdate(r.Context(), post.str("id"), false), "contributors": a.publicContributors(r.Context(), post.str("id"))})
 }
 func readerIDForQuestion(reader, question Row) string {
@@ -101,6 +90,9 @@ func passageQuestion(row Row) Row {
 		result["section_anchor_status"] = row["section_anchor_status"]
 		result["position"] = row["position"]
 		result["occurrence"] = row["occurrence"]
+	}
+	if row.yes("pinned") {
+		result["pinned"] = true
 	}
 	return result
 }
@@ -150,16 +142,15 @@ func (a *App) execInteraction(ctx context.Context, tx *sql.Tx, query string, arg
 }
 func (a *App) answerQuestion(w http.ResponseWriter, r *http.Request) {
 	answer := stringField(body(w, r), "answer", 0, 10000, true)
-	before := first(a.DB.Must(r.Context(), `SELECT q.answer,c.post_id,ca.reader_id FROM passage_questions q
-		JOIN comments c ON c.id=q.comment_id LEFT JOIN comment_authors ca ON ca.comment_id=c.id
-		WHERE q.comment_id=$1`, r.PathValue("id")))
-	row := first(a.DB.Must(r.Context(), "UPDATE passage_questions SET answer=$1 WHERE comment_id=$2 RETURNING comment_id", answer, r.PathValue("id")))
-	if row == nil {
+	tx, err := a.DB.SQL.BeginTx(r.Context(), nil)
+	must(err)
+	defer tx.Rollback()
+	question := a.questionForAnswer(r.Context(), tx, r.PathValue("id"), "")
+	if question == nil {
 		fail(404, "Question not found.")
 	}
-	if before != nil && before.str("answer") == "" && answer != "" && before.str("reader_id") != "" {
-		a.insertReaderAlert(r.Context(), before.str("reader_id"), "author_answered", before.str("post_id"), r.PathValue("id"), "question-answer:"+r.PathValue("id"), "The author answered you")
-	}
+	a.saveQuestionAnswer(r.Context(), tx, question, answer)
+	must(tx.Commit())
 	send(w, 200, Row{"ok": true})
 }
 

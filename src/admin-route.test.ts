@@ -70,6 +70,19 @@ test("root route has a stable default and malformed routes fail safely", () => {
     assert.deepEqual(parseAdminRoute(path), { view: "not-found" });
 });
 
+test("reader inbox keeps history and type filters on both moderation links", () => {
+  for (const path of ["/admin/readers", "/admin/comments"]) {
+    for (const kind of ["questions", "comments", "flags", "guides", "feedback"]) {
+      const url = path + "?filter=all&kind=" + kind;
+      const route = parseAdminRoute(path, "?filter=all&kind=" + kind);
+      assert.equal(route.inboxKind, kind);
+      assert.equal(adminUrl(route), url);
+    }
+    assert.equal(adminUrl(parseAdminRoute(path, "?filter=nope&kind=notes")), path);
+  }
+  assert.equal(adminUrl(parseAdminRoute("/admin/readers", "?tab=flags")), "/admin/readers?tab=flags");
+});
+
 test("login entry keeps a valid admin destination and rejects external redirects", () => {
   assert.equal(adminEntryDestination("?next=%2Fadmin%2Fpricing"), adminUrl({ view: "pricing" }));
   for (const next of ["https://evil.test/admin/pricing", "//evil.test/admin/pricing", "/admin/../", "/admin/missing", "/admin/pricing#other"]) {

@@ -15,7 +15,7 @@ Margin is a self-hosted publishing system for articles, research notes, and guid
 - **Media.** Drag-and-drop images, image, video and audio libraries, voice blogs, Spotify and SoundCloud players, link preview cards, video embeds, optional Cloudinary integration, and social post cards.
 - **Publication design.** Themes, page templates, custom layouts, featured articles, colors, typography, logos, and desktop/mobile previews.
 - **Author profile.** Manage your name, optional photo, bio, website, and social links in **Profile**, with a separate account section for email verification and password recovery. Every post and guide uses this byline; leave the image empty for name-only attribution, or leave the name empty to hide it.
-- **Reader conversations.** Google or email sign-in, comments, passage questions, author replies, moderation, and private notes for subscribers.
+- **Reader conversations.** Answer several questions about one passage with a single pinned reply. Review unanswered questions, comments, suggested fixes, and guide reports in one inbox. Readers can sign in with Google or email and keep private notes.
 - **Subscribers and email.** Newsletter signups, subscriber management, and email delivery through custom SMTP or the optional managed service.
 - **Discovery.** Full-content search with typo tolerance, tags, related articles, publication and article SEO, social sharing metadata, and RSS.
 - **Reading and sharing.** Markdown downloads, a print/PDF view, and an installable app with your publication’s branding.

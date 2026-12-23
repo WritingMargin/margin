@@ -45,16 +45,19 @@ func (a *App) sectionQuestions(ctx context.Context, post Row, quote string, occu
 	if config.str("questions") == "hidden" {
 		return questions
 	}
-	for _, row := range a.DB.Must(ctx, `SELECT c.*,q.quote,q.anchor_status,q.answer,ca.reader_id,
+	for _, row := range a.DB.Must(ctx, `SELECT c.*,q.quote,q.anchor_status,q.answer,ca.reader_id,pin.comment_id IS NOT NULL AS pinned,
 			COALESCE(sa.anchor_status,'active') AS section_anchor_status,COALESCE(sa.position,0) AS position,COALESCE(sa.occurrence,0) AS occurrence
 			FROM comments c JOIN passage_questions q ON q.comment_id=c.id LEFT JOIN comment_authors ca ON ca.comment_id=c.id
-			LEFT JOIN section_anchors sa ON sa.id=c.id WHERE c.post_id=$1 AND q.quote=$2 AND sa.occurrence=$3
+			LEFT JOIN section_anchors sa ON sa.id=c.id
+			LEFT JOIN passage_answer_pins pin ON pin.comment_id=c.id AND q.answer<>'' AND `+pinnableAnchor+`
+			WHERE c.post_id=$1 AND ($2='' OR (q.quote=$2 AND sa.occurrence=$3))
 			AND c.approved=TRUE AND q.anchor_status<>'hidden'
+			AND NOT EXISTS (SELECT 1 FROM public_notes n WHERE n.comment_id=c.id)
 			AND NOT EXISTS (SELECT 1 FROM comment_submissions s WHERE s.comment_id=c.id AND s.email_required=TRUE AND s.verified_at IS NULL)
 			ORDER BY c.created_at,c.id`, post["id"], quote, occurrence) {
 		question := passageQuestion(row)
 		question["followups"] = a.readerQuestionFollowups(ctx, row.str("id"), readerIDForQuestion(reader, row))
-		question["canReply"] = reader != nil && row.str("reader_id") == reader.str("id") && first(a.DB.Must(ctx, "SELECT id FROM passage_followups WHERE question_id=$1 AND answer='' LIMIT 1", row["id"])) == nil
+		question["canReply"] = reader != nil && row.str("reader_id") == reader.str("id") && first(a.DB.Must(ctx, "SELECT id FROM passage_followups WHERE question_id=$1 AND (answer='' OR approved=FALSE) LIMIT 1", row["id"])) == nil
 		questions = append(questions, question)
 	}
 	return questions

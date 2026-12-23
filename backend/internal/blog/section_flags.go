@@ -18,7 +18,10 @@ func (a *App) createSectionFlag(w http.ResponseWriter, r *http.Request) {
 	quote := a.validatePassage(r, input, post)
 	kind := enumField(input, "kind", "unclear", "outdated")
 	message := stringField(input, "body", 0, 2000, true)
-	proposal := stringField(input, "proposedText", 0, 4000, true)
+	proposal := ""
+	if _, ok := input["proposedText"]; ok {
+		proposal = stringField(input, "proposedText", 0, 4000, true)
+	}
 	if message == "" && proposal == "" {
 		fail(400, "Explain the issue or propose a fix.")
 	}
